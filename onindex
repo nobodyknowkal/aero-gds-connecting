@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AERO-GDS CONNECT — Live Flight Radar</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #070d19;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      font-size: 16px;
+      color: #38bdf8;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #38bdf8;
+    }
+    button {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    main {
+      flex: 1;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #map {
+      flex: 1;
+      min-height: 520px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid #1e293b;
+      overflow: hidden;
+    }
+    .plane-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      line-height: 1;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+    .popup-box {
+      color: #0f172a;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">AERO-GDS CONNECT • LIVE RADAR</div>
+    <div class="controls">
+      <span id="status" class="status-pill">Menyambung ke radar...</span>
+      <button type="button" onclick="loadFlights(true)">Refresh Sekarang</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="map"></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const API_URL = "https://aero-gds-backend.dhaiqal424.workers.dev/api/states";
+
+    const map = L.map("map").setView([2.33, 111.83], 6);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &copy; CARTO"
+    }).addTo(map);
+
+    const markers = {};
+
+    const sampleFlights = [
+      ["8a0101", "MH2510 ", "Malaysia", 111.83, 2.33, 8839, 215, 45],
+      ["76cd21", "AK5124 ", "Malaysia", 110.35, 1.55, 9448, 228, 290],
+      ["750088", "KAC402 ", "Malaysia", 113.99, 4.39, 6400, 195, 210]
+    ];
+
+    function setStatus(text, color = "#38bdf8") {
+      const el = document.getElementById("status");
+      el.textContent = text;
+      el.style.color = color;
+    }
+
+    function renderFlights(states, isDemo = false) {
+      let count = 0;
+
+      states.forEach((flight) => {
+        const icao24 = flight[0];
+        const callsign = flight[1] ? flight[1].trim() : "UNKNOWN";
+        const country = flight[2] || "-";
+        const lon = flight[5];
+        const lat = flight[6];
+        const altM = flight[7];
+        const velMs = flight[9];
+        const heading = flight[10] || 0;
+
+        if (typeof lat !== "number" || typeof lon !== "number") return;
+        if (lat < -10 || lat > 15 || lon < 95 || lon > 125) return;
+
+        count++;
+        const altFt = altM ? Math.round(altM * 3.28084).toLocaleString() : "0";
+        const speedKt = velMs ? Math.round(velMs * 1.94384) : 0;
+
+        const icon = L.divIcon({
+          html: `<div class="plane-icon" style="transform: rotate(${heading}deg);">✈️</div>`,
+          className: "",
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+
+        const popup = `
+          <div class="popup-box">
+            <b>Callsign:</b> ${callsign}<br>
+            <b>ICAO24:</b> ${icao24}<br>
+            <b>Negara:</b> ${country}<br>
+            <b>Altitud:</b> ${altFt} ft<br>
+            <b>Kelajuan:</b> ${speedKt} kt
+          </div>
+        `;
+
+        if (markers[icao24]) {
+          markers[icao24].setLatLng([lat, lon]);
+          markers[icao24].setIcon(icon);
+          markers[icao24].setPopupContent(popup);
+        } else {
+          markers[icao24] = L.marker([lat, lon], { icon })
+            .addTo(map)
+            .bindPopup(popup);
+        }
+      });
+
+      if (isDemo) {
+        setStatus(`Mod Demo • ${count} pesawat dipaparkan`, "#facc15");
+      } else {
+        setStatus(`Live • ${count} pesawat dikesan`, "#4ade80");
+      }
+    }
+
+    async function loadFlights(manual = false) {
+      if (manual) setStatus("Mengemas kini...", "#38bdf8");
+      try {
+        const res = await fetch(API_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data.states)) throw new Error("Tiada data states");
+        renderFlights(data.states, false);
+      } catch (err) {
+        renderFlights(sampleFlights, true);
+      }
+    }
+
+    loadFlights();
+    setInterval(() => loadFlights(false), 15000);
+  </script>
+</body>
+</html>
