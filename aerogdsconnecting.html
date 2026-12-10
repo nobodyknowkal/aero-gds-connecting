@@ -1,0 +1,2976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AERO-GDS CONNECT v6.0 — Competition &amp; Enterprise Aviation Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbars for terminal and inspector panels */
+    .gds-scroll::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .gds-scroll::-webkit-scrollbar-track {
+      background: rgba(2, 6, 23, 0.55);
+    }
+    .gds-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    .gds-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.65);
+    }
+
+    /* Light Cryptic Theme Overrides */
+    body.light-cryptic {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+    body.light-cryptic .gds-surface {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    body.light-cryptic .gds-subsurface {
+      background-color: #e2e8f0;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    body.light-cryptic .gds-crt-screen {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    body.light-cryptic .gds-card-line {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    body.light-cryptic .gds-muted {
+      color: #475569;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #eticket-printable-area,
+      #eticket-printable-area * {
+        visibility: visible;
+      }
+      #eticket-printable-area {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 24px;
+      }
+      body.printing-assessment #eticket-printable-area,
+      body.printing-assessment #eticket-printable-area * {
+        visibility: hidden;
+      }
+      body.printing-assessment #assessment-printable-area,
+      body.printing-assessment #assessment-printable-area * {
+        visibility: visible;
+      }
+      body.printing-assessment #assessment-printable-area {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Official Agent Sign-In Gate (Competition & Enterprise Authentication Overlay) -->
+  <div
+    id="agent-signin-gate"
+    class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+  >
+    <div class="w-full max-w-2xl bg-slate-900/95 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+      <!-- Top Security Strip -->
+      <div class="bg-gradient-to-r from-cyan-950 via-slate-900 to-blue-950 border-b border-slate-800 px-5 py-3 flex items-center justify-between gap-2 font-mono text-[11px]">
+        <div class="flex items-center gap-2 text-cyan-300 font-bold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>AERO-GDS SECURE WORKSTATION GATEWAY</span>
+        </div>
+        <span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-700/80 font-extrabold text-[10px]">
+          v6.0 COMPETITION EDITION
+        </span>
+      </div>
+
+      <div class="p-5 sm:p-7 space-y-5">
+        <!-- Brand & Title -->
+        <div class="flex items-start gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-700 flex items-center justify-center text-slate-950 font-mono font-extrabold text-base shadow-lg shadow-cyan-950/70 shrink-0">
+            GDS
+          </div>
+          <div>
+            <h1 class="font-mono text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              AERO-GDS CONNECT
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Enterprise Aviation Distribution Terminal, Worldwide Live Flight Radar &amp; Automated Tourism Competency Simulator
+            </p>
+          </div>
+        </div>
+
+        <!-- Sign-In Form -->
+        <form id="signin-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono">
+            <label class="block bg-slate-950/90 border border-slate-800 rounded-xl p-3 focus-within:border-cyan-500 transition">
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Pseudo City Code (PCC)</span>
+              <input
+                type="text"
+                id="signin-pcc"
+                value=""
+                placeholder="ENTER PCC"
+                maxlength="12"
+                required
+                class="mt-1 w-full bg-transparent text-sm font-extrabold text-amber-300 placeholder-slate-600 uppercase focus:outline-none"
+              />
+            </label>
+
+            <label class="block bg-slate-950/90 border border-slate-800 rounded-xl p-3 focus-within:border-cyan-500 transition">
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Agent Sign / Operator ID</span>
+              <input
+                type="text"
+                id="signin-agent"
+                value=""
+                placeholder="ENTER AGENT ID"
+                maxlength="24"
+                required
+                class="mt-1 w-full bg-transparent text-sm font-extrabold text-cyan-300 placeholder-slate-600 uppercase focus:outline-none"
+              />
+            </label>
+
+            <label class="block bg-slate-950/90 border border-slate-800 rounded-xl p-3 focus-within:border-cyan-500 transition">
+              <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Duty Code</span>
+              <select
+                id="signin-duty"
+                class="mt-1 w-full bg-transparent text-sm font-extrabold text-emerald-300 focus:outline-none cursor-pointer"
+              >
+                <option value="GS" class="bg-slate-900">GS — GENERAL SALES</option>
+                <option value="SU" selected class="bg-slate-900">SU — SUPERVISOR</option>
+                <option value="TR" class="bg-slate-900">TR — TRAINING / TKT</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Highlights Strip -->
+          <div class="grid grid-cols-3 gap-2 text-center font-mono text-[10px]">
+            <div class="bg-slate-950/70 border border-slate-800/90 rounded-lg py-2 px-2">
+              <div class="font-extrabold text-cyan-300">CRYPTIC GDS</div>
+              <div class="text-slate-400 mt-0.5">DAN • AN • PRINT • TTP</div>
+            </div>
+            <div class="bg-slate-950/70 border border-slate-800/90 rounded-lg py-2 px-2">
+              <div class="font-extrabold text-emerald-300">GLOBAL RADAR</div>
+              <div class="text-slate-400 mt-0.5">30+ Live Multi-Type Tracks</div>
+            </div>
+            <div class="bg-slate-950/70 border border-slate-800/90 rounded-lg py-2 px-2">
+              <div class="font-extrabold text-amber-300">CHALLENGE LAB</div>
+              <div class="text-slate-400 mt-0.5">Auto-Graded Student Missions</div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 font-mono">
+            <button
+              type="submit"
+              class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm py-3 px-4 rounded-xl shadow-lg shadow-cyan-950/60 transition cursor-pointer"
+            >
+              SIGN IN
+            </button>
+            <button
+              type="button"
+              id="btn-judge-demo"
+              class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-extrabold text-xs sm:text-sm py-3 px-4 rounded-xl transition cursor-pointer"
+            >
+              DEMO ENTRY
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Enterprise GDS Header & Telemetry Bar -->
+  <header class="gds-surface bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-700 flex items-center justify-center text-slate-950 font-mono font-extrabold text-sm shadow-lg shadow-cyan-950/60">
+          GDS
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-mono font-extrabold text-sm sm:text-base tracking-tight text-cyan-300">
+              AERO-GDS CONNECT
+            </span>
+            <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
+              v6.0 COMPETITION
+            </span>
+            <span id="iata-sync-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              WORLDWIDE RADAR &amp; GDS LIVE
+            </span>
+          </div>
+          <div id="header-session-meta" class="font-mono text-[11px] gds-muted text-slate-400">
+            PCC: <strong class="text-amber-300">SBWMY2900</strong> • SIGN: <strong class="text-slate-200">1042AK / QAL-OPS</strong> • GLOBAL MULTI-HUB AIRSPACE FEED
+          </div>
+        </div>
+      </div>
+
+      <!-- Clocks, Live Challenge HUD Pill, Duty Code, Lock & Theme Switcher -->
+      <div class="flex items-center flex-wrap gap-2 sm:gap-2.5 font-mono text-xs">
+        <button
+          type="button"
+          id="header-challenge-pill"
+          title="Open Student Challenge Mode"
+          class="bg-amber-950/80 hover:bg-amber-900/90 border border-amber-700/80 text-amber-200 rounded-lg px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <span>🏆</span>
+          <span id="header-challenge-score">MISSION 1: 0% (0 PTS)</span>
+        </button>
+
+        <div class="gds-subsurface bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-right">
+          <div class="text-[10px] text-slate-400 leading-none">UTC / LOCAL</div>
+          <div id="clock-display" class="text-[11px] font-bold text-cyan-300 mt-0.5">--:--:-- UTC</div>
+        </div>
+
+        <label class="flex items-center gap-1.5 gds-subsurface bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5">
+          <span class="text-[10px] text-slate-400 font-bold">DUTY</span>
+          <select
+            id="duty-code-select"
+            aria-label="Agent Duty Code"
+            class="bg-transparent text-amber-300 font-bold text-xs focus:outline-none cursor-pointer"
+          >
+            <option value="GS" class="bg-slate-900">GS</option>
+            <option value="SU" selected class="bg-slate-900">SU</option>
+            <option value="TR" class="bg-slate-900">TR</option>
+          </select>
+        </label>
+
+        <button
+          type="button"
+          id="btn-lock-session"
+          title="Return to Agent Sign-In Gate"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-semibold text-xs px-2.5 py-2 rounded-lg transition cursor-pointer"
+        >
+          🔒 Sign-In
+        </button>
+
+        <button
+          type="button"
+          id="btn-theme-toggle"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs px-3 py-2 rounded-lg transition cursor-pointer"
+        >
+          🌗 Light Cryptic
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Enterprise Workstation Grid -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- LEFT COLUMN (7/12): Cryptic Command Terminal & Output Stream -->
+    <section class="lg:col-span-7 gds-surface bg-slate-900 border border-slate-800 rounded-xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="bg-slate-950/90 border-b border-slate-800 px-3.5 py-2 flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-mono text-[11px] font-bold text-slate-400 tracking-wider uppercase">
+          CRYPTIC TERMINAL // AMADEUS-STYLE EMULATION
+        </span>
+        <div class="flex items-center gap-1.5 font-mono text-[11px] flex-wrap">
+          <button
+            type="button"
+            data-quick-cmd="FL ALL"
+            class="quick-cmd-btn bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 px-2 py-1 rounded transition cursor-pointer"
+          >
+            FL World
+          </button>
+          <button
+            type="button"
+            data-quick-cmd="FL CARGO"
+            class="quick-cmd-btn bg-amber-950/70 hover:bg-amber-900 text-amber-300 border border-amber-800 px-2 py-1 rounded transition cursor-pointer"
+          >
+            Cargo
+          </button>
+          <button
+            type="button"
+            data-quick-cmd="FL PRIVATE"
+            class="quick-cmd-btn bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-800 px-2 py-1 rounded transition cursor-pointer"
+          >
+            Private
+          </button>
+          <button
+            type="button"
+            data-quick-cmd="AN29OCTKCHKUL"
+            class="quick-cmd-btn bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 px-2 py-1 rounded transition cursor-pointer"
+          >
+            AN KCH-KUL
+          </button>
+          <button
+            type="button"
+            data-quick-cmd="AN29OCTKULLHR"
+            class="quick-cmd-btn bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 px-2 py-1 rounded transition cursor-pointer"
+          >
+            AN KUL-LHR
+          </button>
+          <button
+            type="button"
+            data-quick-cmd="HELP"
+            class="quick-cmd-btn bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 px-2 py-1 rounded transition cursor-pointer"
+          >
+            HELP
+          </button>
+          <button
+            type="button"
+            data-quick-cmd="CLS"
+            class="quick-cmd-btn bg-slate-800 hover:bg-red-950 text-slate-400 hover:text-red-300 border border-slate-700 px-2 py-1 rounded transition cursor-pointer"
+          >
+            CLS
+          </button>
+        </div>
+      </div>
+
+      <!-- Terminal Output Viewport -->
+      <div
+        id="terminal-screen"
+        class="gds-crt-screen gds-scroll bg-slate-950/90 p-3.5 sm:p-4 space-y-3.5 h-[450px] sm:h-[530px] overflow-y-auto font-mono text-xs"
+      >
+        <!-- Telemetry cards are appended dynamically -->
+      </div>
+
+      <!-- Command Prompt Input Bar -->
+      <form id="terminal-form" class="bg-slate-950 border-t border-slate-800 p-3 flex items-center gap-2">
+        <span id="prompt-prefix" class="font-mono text-xs sm:text-sm font-extrabold text-emerald-400 select-none shrink-0">
+          SBWMY2900/SU&gt;
+        </span>
+        <input
+          type="text"
+          id="terminal-input"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="ENTER COMMAND (E.G. FL ALL, FL MH2505, FL CARGO, AN29OCTKULLHR, DAN TOKYO, DAC DXB, DC JP, DNAEK)..."
+          class="flex-1 bg-transparent font-mono text-xs sm:text-sm text-white uppercase placeholder-slate-500 focus:outline-none min-w-0"
+        />
+        <button
+          type="submit"
+          class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono font-extrabold text-xs px-3.5 py-2 rounded-lg transition cursor-pointer shrink-0"
+        >
+          ENTER ↵
+        </button>
+      </form>
+    </section>
+
+    <!-- RIGHT COLUMN (5/12): Inspector Tabs (PNR & E-Ticket | Live Radar | Challenge Mode | Project Brief) -->
+    <aside class="lg:col-span-5 gds-surface bg-slate-900 border border-slate-800 rounded-xl shadow-2xl overflow-hidden flex flex-col">
+      <!-- Inspector Mode Tabs -->
+      <div class="grid grid-cols-4 bg-slate-950 border-b border-slate-800 font-mono text-[10px] sm:text-[11px] font-bold">
+        <button
+          type="button"
+          id="tab-btn-pnr"
+          class="inspector-tab py-2.5 px-1.5 text-cyan-300 border-b-2 border-cyan-400 bg-slate-900/60 transition cursor-pointer flex items-center justify-center gap-1"
+        >
+          PNR &amp; E-TKT
+        </button>
+        <button
+          type="button"
+          id="tab-btn-radar"
+          class="inspector-tab py-2.5 px-1.5 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition cursor-pointer flex items-center justify-center gap-1"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          LIVE RADAR
+        </button>
+        <button
+          type="button"
+          id="tab-btn-challenge"
+          class="inspector-tab py-2.5 px-1.5 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition cursor-pointer flex items-center justify-center gap-1"
+        >
+          🏆 CHALLENGE
+        </button>
+        <button
+          type="button"
+          id="tab-btn-brief"
+          class="inspector-tab py-2.5 px-1.5 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition cursor-pointer flex items-center justify-center gap-1"
+        >
+          📋 BRIEF
+        </button>
+      </div>
+
+      <!-- TAB 1: PNR & SAVED REGISTRY -->
+      <div id="inspector-panel-pnr" class="p-3.5 sm:p-4 space-y-3 text-xs">
+        <!-- 5 Mandatory PNR Completeness Checklist Bar (PRINT) -->
+        <div class="grid grid-cols-5 gap-1.5 text-center font-mono text-[10px]">
+          <div id="chk-nm" class="py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-500 font-bold">NM</div>
+          <div id="chk-itin" class="py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-500 font-bold">ITIN</div>
+          <div id="chk-ap" class="py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-500 font-bold">AP</div>
+          <div id="chk-tk" class="py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-500 font-bold">TK</div>
+          <div id="chk-rf" class="py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-500 font-bold">RF</div>
+        </div>
+
+        <!-- Passengers -->
+        <div class="gds-subsurface bg-slate-950/80 border border-slate-800 rounded-lg p-2.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Passengers (NM)</div>
+          <div id="pane-nm" class="font-mono text-[11px] text-slate-300 space-y-0.5">
+            <span class="italic text-slate-500">-- No Passenger Elements --</span>
+          </div>
+        </div>
+
+        <!-- Segments -->
+        <div class="gds-subsurface bg-slate-950/80 border border-slate-800 rounded-lg p-2.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Air Itinerary (SS)</div>
+          <div id="pane-ss" class="font-mono text-[11px] text-slate-300 space-y-1">
+            <span class="italic text-slate-500">-- No Air Segments --</span>
+          </div>
+        </div>
+
+        <!-- Contacts & Arrangement -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="gds-subsurface bg-slate-950/80 border border-slate-800 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Contacts (AP/APE)</div>
+            <div id="pane-ap" class="font-mono text-[11px] text-slate-300 space-y-0.5 break-all">
+              <span class="italic text-slate-500">-- None --</span>
+            </div>
+          </div>
+          <div class="gds-subsurface bg-slate-950/80 border border-slate-800 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">TK / RF</div>
+            <div id="pane-tkrf" class="font-mono text-[11px] text-slate-300 space-y-0.5 break-all">
+              <span class="italic text-slate-500">-- None --</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fare & E-Ticket Summary Box -->
+        <div id="pane-fare-box" class="gds-subsurface bg-slate-950/80 border border-slate-800 rounded-lg p-2.5">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Fare Quote &amp; E-Ticket</span>
+            <span id="pane-tkt-status" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-bold">UNISSUED</span>
+          </div>
+          <div id="pane-fare-details" class="font-mono text-[11px] text-slate-400">
+            Sell air segment to compute TST fare &amp; taxes.
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            id="btn-view-eticket"
+            disabled
+            class="bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-600 hover:bg-cyan-400 text-slate-950 font-bold text-[11px] py-2 px-2 rounded-lg transition cursor-pointer disabled:cursor-not-allowed"
+          >
+            🎫 E-Ticket
+          </button>
+          <button
+            type="button"
+            id="btn-copy-pnr"
+            class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-[11px] py-2 px-2 rounded-lg transition cursor-pointer"
+          >
+            📋 Copy PNR
+          </button>
+          <button
+            type="button"
+            id="btn-reset-pnr"
+            class="bg-slate-800 hover:bg-red-950 border border-slate-700 hover:border-red-800 text-slate-300 hover:text-red-200 font-semibold text-[11px] py-2 px-2 rounded-lg transition cursor-pointer"
+          >
+            ↺ Reset
+          </button>
+        </div>
+
+        <!-- Saved PNR Registry Sub-List -->
+        <div class="border-t border-slate-800 pt-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saved PNR Registry</span>
+            <span id="saved-pnr-count" class="font-mono text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800 px-2 py-0.5 rounded font-bold">0 RLR</span>
+          </div>
+          <div id="registry-list" class="gds-scroll max-h-36 overflow-y-auto space-y-1.5">
+            <div class="text-center text-slate-500 font-mono text-[11px] py-2">No committed Record Locators yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LIVE FLIGHT RADAR & STATUS TRACKER -->
+      <div id="inspector-panel-radar" class="hidden p-3.5 sm:p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <span>Global Flight Radar</span>
+              <span id="radar-live-count" class="font-mono text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800 px-1.5 py-0.5 rounded">0 ACTIVE</span>
+            </div>
+            <div class="text-[10px] font-mono text-slate-400">All flight types • 1s live tick • Click blip or card</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select
+              id="radar-type-filter"
+              aria-label="Filter flights by flight category"
+              class="bg-slate-950 border border-slate-700 text-amber-300 font-mono text-[10px] font-bold rounded-lg px-2 py-1 focus:outline-none cursor-pointer"
+            >
+              <option value="ALL">ALL TYPES</option>
+              <option value="COMMERCIAL">COMMERCIAL</option>
+              <option value="CARGO">CARGO</option>
+              <option value="CHARTER">CHARTER</option>
+              <option value="PRIVATE">PRIVATE</option>
+              <option value="REGIONAL">REGIONAL</option>
+            </select>
+            <select
+              id="radar-status-filter"
+              aria-label="Filter flights by operational status"
+              class="bg-slate-950 border border-slate-700 text-emerald-300 font-mono text-[10px] font-bold rounded-lg px-2 py-1 focus:outline-none cursor-pointer"
+            >
+              <option value="ALL">ALL STATUS</option>
+              <option value="AIRBORNE">AIRBORNE</option>
+              <option value="LANDED">LANDED</option>
+              <option value="SCHEDULED">SCHEDULED</option>
+            </select>
+            <select
+              id="radar-airport-filter"
+              aria-label="Filter flights by airport"
+              class="bg-slate-950 border border-slate-700 text-cyan-300 font-mono text-[10px] font-bold rounded-lg px-2 py-1 focus:outline-none cursor-pointer"
+            >
+              <option value="ALL">ALL HUBS</option>
+              <option value="KCH">KCH</option>
+              <option value="KUL">KUL</option>
+              <option value="SBW">SBW</option>
+              <option value="BKI">BKI</option>
+              <option value="SIN">SIN</option>
+              <option value="CGK">CGK</option>
+              <option value="BKK">BKK</option>
+              <option value="MNL">MNL</option>
+              <option value="NRT">NRT</option>
+              <option value="HND">HND</option>
+              <option value="ICN">ICN</option>
+              <option value="HKG">HKG</option>
+              <option value="TPE">TPE</option>
+              <option value="PVG">PVG</option>
+              <option value="DXB">DXB</option>
+              <option value="DOH">DOH</option>
+              <option value="AUH">AUH</option>
+              <option value="LHR">LHR</option>
+              <option value="FRA">FRA</option>
+              <option value="CDG">CDG</option>
+              <option value="AMS">AMS</option>
+              <option value="IST">IST</option>
+              <option value="LAX">LAX</option>
+              <option value="JFK">JFK</option>
+              <option value="SFO">SFO</option>
+              <option value="ORD">ORD</option>
+              <option value="YVR">YVR</option>
+              <option value="SYD">SYD</option>
+              <option value="MEL">MEL</option>
+              <option value="AKL">AKL</option>
+              <option value="DEL">DEL</option>
+              <option value="BOM">BOM</option>
+              <option value="JNB">JNB</option>
+              <option value="CAI">CAI</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Interactive World Radar Canvas -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 space-y-1.5">
+          <canvas id="radar-canvas" class="w-full h-40 rounded-lg bg-slate-950 block cursor-crosshair"></canvas>
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1 font-mono text-[9px] text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span>COMMERCIAL</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>CARGO</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-fuchsia-400 inline-block"></span>CHARTER</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>PRIVATE</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span>REGIONAL</span>
+          </div>
+        </div>
+
+        <!-- Selected Flight Telemetry & Corridor Bar -->
+        <div id="radar-corridor-card" class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2 font-mono">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="rc-flight" class="text-sm font-extrabold text-white">MH2505</span>
+              <span id="rc-type-badge" class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">COMMERCIAL</span>
+            </div>
+            <span id="rc-status-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700">CRUISING</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10px] text-slate-300">
+            <div>CALLSIGN: <strong id="rc-callsign" class="text-cyan-300">MAS2505</strong></div>
+            <div>AIRCRAFT: <strong id="rc-aircraft" class="text-amber-300">738 / B738</strong></div>
+            <div>ALT/SPD: <strong id="rc-alt-spd" class="text-emerald-300">35,000FT / 458KTS</strong></div>
+            <div>V/S &amp; HDG: <strong id="rc-vs-hdg" class="text-slate-200">+0FPM • 268°</strong></div>
+            <div>POS: <strong id="rc-coords" class="text-slate-300">1.9°N, 106.8°E</strong></div>
+            <div>REM TIME: <strong id="rc-rem" class="text-cyan-300">00H 41M LEFT</strong></div>
+          </div>
+          <div class="flex items-center justify-between font-mono text-xs text-slate-300 pt-0.5">
+            <span id="rc-org" class="font-bold text-cyan-400">KCH (T1)</span>
+            <span id="rc-meta" class="text-[10px] text-slate-400">STD 10:30 • STA 12:20</span>
+            <span id="rc-dst" class="font-bold text-amber-300">KUL (T1)</span>
+          </div>
+          <div class="relative pt-3 pb-1">
+            <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div id="rc-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-500" style="width: 64%"></div>
+            </div>
+            <div id="rc-plane-icon" class="absolute top-0 -translate-x-1/2 text-sm transition-all duration-500 select-none" style="left: 64%">✈️</div>
+          </div>
+          <div class="flex items-center justify-between font-mono text-[10px] text-slate-400">
+            <span id="rc-dep-arr">ETD 10:30 • ETA 12:20</span>
+            <span id="rc-pct" class="text-emerald-400 font-bold">64% EN ROUTE</span>
+          </div>
+        </div>
+
+        <!-- Live Flight Feed List -->
+        <div id="radar-flight-feed" class="gds-scroll max-h-56 overflow-y-auto space-y-2 pr-0.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- TAB 3: PRACTICAL ASSESSMENT / STUDENT CHALLENGE MODE -->
+      <div id="inspector-panel-challenge" class="hidden p-3.5 sm:p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+              Practical Competency Lab
+            </div>
+            <div class="text-[10px] font-mono text-slate-400">
+              Auto-verifies your live terminal commands in real time
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 font-mono">
+            <span id="challenge-total-pts" class="text-[10px] font-extrabold px-2 py-1 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+              TOTAL: 0 PTS
+            </span>
+            <button
+              type="button"
+              id="btn-randomize-missions"
+              title="Generate a fresh set of randomized missions and passenger names"
+              class="text-[10px] font-extrabold px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer"
+            >
+              🎲 New Random Missions
+            </button>
+          </div>
+        </div>
+
+        <!-- Mission Selector -->
+        <div class="grid grid-cols-3 gap-1.5 font-mono text-[10px]">
+          <button
+            type="button"
+            data-mission="0"
+            class="mission-select-btn py-2 px-2 rounded-lg border border-cyan-500 bg-cyan-950/60 text-cyan-200 font-bold cursor-pointer transition"
+          >
+            M1: DOMESTIC
+          </button>
+          <button
+            type="button"
+            data-mission="1"
+            class="mission-select-btn py-2 px-2 rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200 font-bold cursor-pointer transition"
+          >
+            M2: LONG-HAUL
+          </button>
+          <button
+            type="button"
+            data-mission="2"
+            class="mission-select-btn py-2 px-2 rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200 font-bold cursor-pointer transition"
+          >
+            M3: RADAR &amp; IATA
+          </button>
+        </div>
+
+        <!-- Active Mission Card -->
+        <div class="gds-subsurface bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 id="mission-title" class="font-mono font-extrabold text-xs text-white">
+                Mission 1: Domestic Commercial PNR &amp; E-Ticket
+              </h3>
+              <p id="mission-desc" class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                Search KCH→KUL availability on 29OCT, sell 1 Y-class seat, complete all 5 PRINT elements, save PNR (ER), and issue E-Ticket (TTP).
+              </p>
+            </div>
+            <span id="mission-pct-badge" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800 shrink-0">
+              0%
+            </span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+            <div id="mission-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <!-- Step Checklist -->
+          <div id="mission-steps-list" class="gds-scroll max-h-52 overflow-y-auto space-y-1.5 pr-0.5 font-mono text-[11px]">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Challenge Controls -->
+        <div class="grid grid-cols-3 gap-2 font-mono text-[11px]">
+          <button
+            type="button"
+            id="btn-toggle-hints"
+            class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-bold py-2 px-2 rounded-lg transition cursor-pointer"
+          >
+            💡 Hints: ON
+          </button>
+          <button
+            type="button"
+            id="btn-reset-mission"
+            class="bg-slate-800 hover:bg-red-950 border border-slate-700 hover:border-red-800 text-slate-300 hover:text-red-200 font-bold py-2 px-2 rounded-lg transition cursor-pointer"
+          >
+            ↺ Reset Mission
+          </button>
+          <button
+            type="button"
+            id="btn-open-assessment"
+            class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2 px-2 rounded-lg transition cursor-pointer"
+          >
+            📊 Report Card
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 4: INNOVATION & PROJECT BRIEF + QUICK SYNTAX REFERENCE -->
+      <div id="inspector-panel-brief" class="hidden p-3.5 sm:p-4 space-y-3 text-xs gds-scroll max-h-[560px] overflow-y-auto">
+        <!-- Executive Competition Header -->
+        <div class="bg-gradient-to-br from-cyan-950/60 via-slate-950 to-blue-950/50 border border-cyan-800/60 rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 font-mono">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">
+              INNOVATION SHOWCASE • v6.0
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+              ZERO-INSTALL WEB APP
+            </span>
+          </div>
+          <h3 class="font-bold text-sm text-white">
+            AERO-GDS CONNECT: Enterprise Aviation Distribution &amp; Live Radar Workstation
+          </h3>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Bridges the gap between static classroom slides and high-cost commercial GDS terminals by combining an authentic Amadeus-style cryptic engine, global live flight telemetry radar, and automated student competency grading.
+          </p>
+        </div>
+
+        <!-- Problem vs Solution Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="gds-subsurface bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 space-y-1">
+            <div class="font-mono text-[10px] font-extrabold text-rose-400 uppercase">01. Problem Statement</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              Commercial GDS licenses are expensive, restricted to campus labs, and lack real-time flight visualization or instant automated feedback for tourism &amp; aviation students.
+            </p>
+          </div>
+          <div class="gds-subsurface bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 space-y-1">
+            <div class="font-mono text-[10px] font-extrabold text-emerald-400 uppercase">02. Solution &amp; Impact</div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              Browser-native workstation accessible on any laptop or mobile device with full PRINT PNR lifecycle, 13-digit E-Ticket generation, worldwide radar tracking, and live exam grading.
+            </p>
+          </div>
+        </div>
+
+        <!-- System Specifications -->
+        <div class="gds-subsurface bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 space-y-1.5 font-mono text-[10px]">
+          <div class="font-extrabold text-amber-300 uppercase">03. Enterprise Architecture &amp; Coverage</div>
+          <div class="grid grid-cols-2 gap-1.5 text-slate-300">
+            <div>• GLOBAL HUBS: <strong class="text-cyan-300">37 Airports</strong></div>
+            <div>• CARRIERS: <strong class="text-cyan-300">28 Airlines</strong></div>
+            <div>• LIVE TRACKS: <strong class="text-emerald-300">30 Flights (5 Types)</strong></div>
+            <div>• PERSISTENCE: <strong class="text-amber-300">LocalStorage RLR</strong></div>
+          </div>
+        </div>
+
+        <!-- Interactive Command Reference Chips -->
+        <div class="gds-subsurface bg-slate-950/85 border border-slate-800 rounded-xl p-2.5 space-y-2">
+          <div class="text-[10px] font-mono font-bold text-slate-400 uppercase">
+            04. Quick Cryptic Command Launcher (Click to Insert)
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 font-mono text-[10px]">
+            <button type="button" data-insert="FL ALL" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-emerald-400 font-bold">FL ALL</span> WORLD RADAR</button>
+            <button type="button" data-insert="FL MH2505" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-cyan-400 font-bold">FL</span> MH2505 DETAIL</button>
+            <button type="button" data-insert="DAN KOTA KINABALU" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-cyan-400 font-bold">DAN</span> CITY/APT</button>
+            <button type="button" data-insert="DAC LAX" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-cyan-400 font-bold">DAC</span> 3-LTR CODE</button>
+            <button type="button" data-insert="DC MALAYSIA" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-cyan-400 font-bold">DC</span> COUNTRY/ISO</button>
+            <button type="button" data-insert="DNAMH" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-cyan-400 font-bold">DNA</span> AIRLINE</button>
+            <button type="button" data-insert="AN29OCTKCHKUL" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-emerald-400 font-bold">AN</span> AVAILABILITY</button>
+            <button type="button" data-insert="SS1Y1" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-emerald-400 font-bold">SS</span> SELL SEAT</button>
+            <button type="button" data-insert="NM1TAN/WEI MING MR" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-amber-400 font-bold">NM1</span> PAX NAME</button>
+            <button type="button" data-insert="AP KUL 6019-7728310-M" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-amber-400 font-bold">AP</span> PHONE CTC</button>
+            <button type="button" data-insert="APE TRAVELER@EXAMPLE.COM" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-amber-400 font-bold">APE</span> EMAIL</button>
+            <button type="button" data-insert="TKTL18NOV" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-amber-400 font-bold">TKTL</span> TIME LIMIT</button>
+            <button type="button" data-insert="RF DESK AGENT" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-amber-400 font-bold">RF</span> RCVD FROM</button>
+            <button type="button" data-insert="ER" class="syntax-chip text-left bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1.5 rounded text-slate-300 truncate cursor-pointer"><span class="text-cyan-400 font-bold">ER / TTP</span> SAVE/TKT</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast / Status Banner (replaces alert()) -->
+  <div
+    id="toast-banner"
+    class="fixed bottom-4 right-4 z-40 hidden max-w-sm bg-slate-900 border border-cyan-500/60 text-cyan-200 font-mono text-xs px-4 py-2.5 rounded-xl shadow-2xl"
+  ></div>
+
+  <!-- Competency Assessment Summary Modal (For Judges & Lecturers) -->
+  <div
+    id="assessment-modal"
+    class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+  >
+    <div class="bg-white text-slate-900 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden border border-slate-200">
+      <div id="assessment-printable-area" class="p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-3">
+          <div>
+            <div class="font-mono text-[11px] font-extrabold tracking-widest text-blue-700 uppercase">
+              AERO-GDS CONNECT v6.0 • PRACTICAL COMPETENCY TRANSCRIPT
+            </div>
+            <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">GDS &amp; Live Radar Assessment Report</h2>
+          </div>
+          <div class="text-right font-mono">
+            <div class="text-[10px] text-slate-500 uppercase">Overall Score</div>
+            <div id="assess-modal-score" class="text-lg font-extrabold text-emerald-700">0 / 300 PTS</div>
+          </div>
+        </div>
+
+        <div id="assess-modal-body" class="space-y-3 text-xs font-mono">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="bg-slate-100 border-t border-slate-200 px-5 py-3 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          id="btn-print-assessment"
+          class="bg-blue-700 hover:bg-blue-600 text-white font-semibold text-xs px-4 py-2 rounded-lg transition cursor-pointer"
+        >
+          🖨 Print Transcript
+        </button>
+        <button
+          type="button"
+          id="btn-close-assessment"
+          class="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-4 py-2 rounded-lg transition cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Official E-Ticket Itinerary Receipt Modal -->
+  <div
+    id="eticket-modal"
+    class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+  >
+    <div class="bg-white text-slate-900 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden border border-slate-200">
+      <div id="eticket-printable-area" class="p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-3">
+          <div>
+            <div class="font-mono text-[11px] font-extrabold tracking-widest text-blue-700 uppercase">
+              AERO-GDS CONNECT • ELECTRONIC TICKET RECORD
+            </div>
+            <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">Passenger Itinerary &amp; Receipt</h2>
+          </div>
+          <div class="text-right font-mono">
+            <div class="text-[10px] text-slate-500 uppercase">Record Locator</div>
+            <div id="tkt-modal-rlr" class="text-lg font-extrabold text-slate-900">------</div>
+          </div>
+        </div>
+
+        <div id="tkt-modal-body" class="space-y-3 text-xs font-mono">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="bg-slate-100 border-t border-slate-200 px-5 py-3 flex items-center justify-end gap-2">
+        <button
+          type="button"
+          id="btn-print-eticket"
+          class="bg-blue-700 hover:bg-blue-600 text-white font-semibold text-xs px-4 py-2 rounded-lg transition cursor-pointer"
+        >
+          🖨 Print Receipt
+        </button>
+        <button
+          type="button"
+          id="btn-close-eticket"
+          class="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-4 py-2 rounded-lg transition cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------------------------------------------------------
+      // 1. WORKSTATION STATE, GLOBAL IATA/ICAO DATASETS & DOM REFERENCES
+      // -------------------------------------------------------------------
+      const STORAGE_KEY = 'aero_gds_v5_2_registry';
+
+      function loadRegistry() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function saveRegistry() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.registry));
+        } catch (err) {
+          // Ignore storage quota issues in restricted iframes
+        }
+      }
+
+      const state = {
+        office: 'SBWMY2900',
+        agent: '1042AK / QAL-OPS',
+        duty: 'SU',
+        registry: loadRegistry(),
+        lastAvailability: [],
+        lastAvailabilityMeta: null,
+        pnr: {
+          rlr: null,
+          passengers: [],
+          segments: [],
+          contacts: [],
+          tk: null,
+          rf: null,
+          eticket: null,
+          committed: false
+        },
+        challenge: {
+          activeMissionIdx: 0,
+          showHints: true,
+          completedSteps: {}
+        }
+      };
+
+      const AIRPORTS_MAP = new Map([
+        ['KCH', { iata: 'KCH', icao: 'WBGG', name: 'Kuching Intl', city: 'Kuching', country: 'Malaysia', tz: 'UTC+8', coords: '1.4847N 110.3470E', lat: 1.4847, lon: 110.347 }],
+        ['KUL', { iata: 'KUL', icao: 'WMKK', name: 'Kuala Lumpur Intl', city: 'Kuala Lumpur', country: 'Malaysia', tz: 'UTC+8', coords: '2.7456N 101.7099E', lat: 2.7456, lon: 101.7099 }],
+        ['SBW', { iata: 'SBW', icao: 'WBGS', name: 'Sibu Airport', city: 'Sibu', country: 'Malaysia', tz: 'UTC+8', coords: '2.2616N 111.9850E', lat: 2.2616, lon: 111.985 }],
+        ['BKI', { iata: 'BKI', icao: 'WBKK', name: 'Kota Kinabalu Intl', city: 'Kota Kinabalu', country: 'Malaysia', tz: 'UTC+8', coords: '5.9372N 116.0510E', lat: 5.9372, lon: 116.051 }],
+        ['MYY', { iata: 'MYY', icao: 'WBGR', name: 'Miri Airport', city: 'Miri', country: 'Malaysia', tz: 'UTC+8', coords: '4.3220N 113.9870E', lat: 4.322, lon: 113.987 }],
+        ['PEN', { iata: 'PEN', icao: 'WMKP', name: 'Penang Intl', city: 'Penang', country: 'Malaysia', tz: 'UTC+8', coords: '5.2971N 100.2770E', lat: 5.2971, lon: 100.277 }],
+        ['SIN', { iata: 'SIN', icao: 'WSSS', name: 'Singapore Changi', city: 'Singapore', country: 'Singapore', tz: 'UTC+8', coords: '1.3644N 103.9915E', lat: 1.3644, lon: 103.9915 }],
+        ['CGK', { iata: 'CGK', icao: 'WIII', name: 'Soekarno-Hatta Intl', city: 'Jakarta', country: 'Indonesia', tz: 'UTC+7', coords: '6.1256S 106.6558E', lat: -6.1256, lon: 106.6558 }],
+        ['BKK', { iata: 'BKK', icao: 'VTBS', name: 'Suvarnabhumi Intl', city: 'Bangkok', country: 'Thailand', tz: 'UTC+7', coords: '13.6900N 100.7501E', lat: 13.69, lon: 100.7501 }],
+        ['MNL', { iata: 'MNL', icao: 'RPLL', name: 'Ninoy Aquino Intl', city: 'Manila', country: 'Philippines', tz: 'UTC+8', coords: '14.5086N 121.0194E', lat: 14.5086, lon: 121.0194 }],
+        ['NRT', { iata: 'NRT', icao: 'RJAA', name: 'Narita Intl', city: 'Tokyo', country: 'Japan', tz: 'UTC+9', coords: '35.7720N 140.3929E', lat: 35.772, lon: 140.3929 }],
+        ['HND', { iata: 'HND', icao: 'RJTT', name: 'Tokyo Haneda', city: 'Tokyo', country: 'Japan', tz: 'UTC+9', coords: '35.5494N 139.7798E', lat: 35.5494, lon: 139.7798 }],
+        ['ICN', { iata: 'ICN', icao: 'RKSI', name: 'Incheon Intl', city: 'Seoul', country: 'South Korea', tz: 'UTC+9', coords: '37.4602N 126.4407E', lat: 37.4602, lon: 126.4407 }],
+        ['HKG', { iata: 'HKG', icao: 'VHHH', name: 'Hong Kong Intl', city: 'Hong Kong', country: 'Hong Kong SAR', tz: 'UTC+8', coords: '22.3080N 113.9185E', lat: 22.308, lon: 113.9185 }],
+        ['TPE', { iata: 'TPE', icao: 'RCTP', name: 'Taiwan Taoyuan Intl', city: 'Taipei', country: 'Taiwan', tz: 'UTC+8', coords: '25.0797N 121.2342E', lat: 25.0797, lon: 121.2342 }],
+        ['PVG', { iata: 'PVG', icao: 'ZSPD', name: 'Shanghai Pudong Intl', city: 'Shanghai', country: 'China', tz: 'UTC+8', coords: '31.1443N 121.8083E', lat: 31.1443, lon: 121.8083 }],
+        ['DXB', { iata: 'DXB', icao: 'OMDB', name: 'Dubai Intl', city: 'Dubai', country: 'United Arab Emirates', tz: 'UTC+4', coords: '25.2532N 55.3657E', lat: 25.2532, lon: 55.3657 }],
+        ['DOH', { iata: 'DOH', icao: 'OTHH', name: 'Hamad Intl', city: 'Doha', country: 'Qatar', tz: 'UTC+3', coords: '25.2731N 51.6081E', lat: 25.2731, lon: 51.6081 }],
+        ['AUH', { iata: 'AUH', icao: 'OMAA', name: 'Zayed Intl', city: 'Abu Dhabi', country: 'United Arab Emirates', tz: 'UTC+4', coords: '24.4330N 54.6511E', lat: 24.433, lon: 54.6511 }],
+        ['LHR', { iata: 'LHR', icao: 'EGLL', name: 'London Heathrow', city: 'London', country: 'United Kingdom', tz: 'UTC+0', coords: '51.4700N 0.4543W', lat: 51.47, lon: -0.4543 }],
+        ['FRA', { iata: 'FRA', icao: 'EDDF', name: 'Frankfurt Airport', city: 'Frankfurt', country: 'Germany', tz: 'UTC+1', coords: '50.0379N 8.5622E', lat: 50.0379, lon: 8.5622 }],
+        ['CDG', { iata: 'CDG', icao: 'LFPG', name: 'Paris Charles de Gaulle', city: 'Paris', country: 'France', tz: 'UTC+1', coords: '49.0097N 2.5479E', lat: 49.0097, lon: 2.5479 }],
+        ['AMS', { iata: 'AMS', icao: 'EHAM', name: 'Amsterdam Schiphol', city: 'Amsterdam', country: 'Netherlands', tz: 'UTC+1', coords: '52.3105N 4.7683E', lat: 52.3105, lon: 4.7683 }],
+        ['IST', { iata: 'IST', icao: 'LTFM', name: 'Istanbul Airport', city: 'Istanbul', country: 'Turkey', tz: 'UTC+3', coords: '41.2753N 28.7519E', lat: 41.2753, lon: 28.7519 }],
+        ['LAX', { iata: 'LAX', icao: 'KLAX', name: 'Los Angeles Intl', city: 'Los Angeles', country: 'United States', tz: 'UTC-8', coords: '33.9416N 118.4085W', lat: 33.9416, lon: -118.4085 }],
+        ['JFK', { iata: 'JFK', icao: 'KJFK', name: 'John F. Kennedy Intl', city: 'New York', country: 'United States', tz: 'UTC-5', coords: '40.6413N 73.7781W', lat: 40.6413, lon: -73.7781 }],
+        ['SFO', { iata: 'SFO', icao: 'KSFO', name: 'San Francisco Intl', city: 'San Francisco', country: 'United States', tz: 'UTC-8', coords: '37.6213N 122.3790W', lat: 37.6213, lon: -122.379 }],
+        ['ORD', { iata: 'ORD', icao: 'KORD', name: "O'Hare Intl", city: 'Chicago', country: 'United States', tz: 'UTC-6', coords: '41.9742N 87.9073W', lat: 41.9742, lon: -87.9073 }],
+        ['YVR', { iata: 'YVR', icao: 'CYVR', name: 'Vancouver Intl', city: 'Vancouver', country: 'Canada', tz: 'UTC-8', coords: '49.1967N 123.1815W', lat: 49.1967, lon: -123.1815 }],
+        ['SYD', { iata: 'SYD', icao: 'YSSY', name: 'Sydney Kingsford Smith', city: 'Sydney', country: 'Australia', tz: 'UTC+10', coords: '33.9399S 151.1753E', lat: -33.9399, lon: 151.1753 }],
+        ['MEL', { iata: 'MEL', icao: 'YMML', name: 'Melbourne Airport', city: 'Melbourne', country: 'Australia', tz: 'UTC+10', coords: '37.6690S 144.8410E', lat: -37.669, lon: 144.841 }],
+        ['AKL', { iata: 'AKL', icao: 'NZAA', name: 'Auckland Airport', city: 'Auckland', country: 'New Zealand', tz: 'UTC+12', coords: '37.0082S 174.7850E', lat: -37.0082, lon: 174.785 }],
+        ['DEL', { iata: 'DEL', icao: 'VIDP', name: 'Indira Gandhi Intl', city: 'New Delhi', country: 'India', tz: 'UTC+5:30', coords: '28.5562N 77.1000E', lat: 28.5562, lon: 77.1 }],
+        ['BOM', { iata: 'BOM', icao: 'VABB', name: 'Chhatrapati Shivaji Intl', city: 'Mumbai', country: 'India', tz: 'UTC+5:30', coords: '19.0896N 72.8656E', lat: 19.0896, lon: 72.8656 }],
+        ['JNB', { iata: 'JNB', icao: 'FAOR', name: 'O.R. Tambo Intl', city: 'Johannesburg', country: 'South Africa', tz: 'UTC+2', coords: '26.1392S 28.2460E', lat: -26.1392, lon: 28.246 }],
+        ['CAI', { iata: 'CAI', icao: 'HECA', name: 'Cairo Intl', city: 'Cairo', country: 'Egypt', tz: 'UTC+2', coords: '30.1219N 31.4056E', lat: 30.1219, lon: 31.4056 }],
+        ['GRU', { iata: 'GRU', icao: 'SBGR', name: 'Sao Paulo Guarulhos', city: 'Sao Paulo', country: 'Brazil', tz: 'UTC-3', coords: '23.4356S 46.4731W', lat: -23.4356, lon: -46.4731 }]
+      ]);
+
+      const AIRLINES_MAP = new Map([
+        ['MH', { iata: 'MH', icao: 'MAS', prefix: '232', name: 'Malaysia Airlines', country: 'Malaysia', status: 'ACTIVE / IATA BSP' }],
+        ['AK', { iata: 'AK', icao: 'AXM', prefix: '807', name: 'AirAsia', country: 'Malaysia', status: 'ACTIVE / LCC' }],
+        ['OD', { iata: 'OD', icao: 'MXD', prefix: '816', name: 'Batik Air Malaysia', country: 'Malaysia', status: 'ACTIVE / IATA BSP' }],
+        ['MY', { iata: 'MY', icao: 'MWG', prefix: '232', name: 'MASwings', country: 'Malaysia', status: 'ACTIVE / REGIONAL' }],
+        ['SQ', { iata: 'SQ', icao: 'SIA', prefix: '618', name: 'Singapore Airlines', country: 'Singapore', status: 'ACTIVE / IATA BSP' }],
+        ['GA', { iata: 'GA', icao: 'GIA', prefix: '126', name: 'Garuda Indonesia', country: 'Indonesia', status: 'ACTIVE / IATA BSP' }],
+        ['TG', { iata: 'TG', icao: 'THA', prefix: '217', name: 'Thai Airways', country: 'Thailand', status: 'ACTIVE / IATA BSP' }],
+        ['PR', { iata: 'PR', icao: 'PAL', prefix: '079', name: 'Philippine Airlines', country: 'Philippines', status: 'ACTIVE / IATA BSP' }],
+        ['JL', { iata: 'JL', icao: 'JAL', prefix: '131', name: 'Japan Airlines', country: 'Japan', status: 'ACTIVE / IATA BSP' }],
+        ['NH', { iata: 'NH', icao: 'ANA', prefix: '205', name: 'All Nippon Airways', country: 'Japan', status: 'ACTIVE / IATA BSP' }],
+        ['KE', { iata: 'KE', icao: 'KAL', prefix: '180', name: 'Korean Air', country: 'South Korea', status: 'ACTIVE / IATA BSP' }],
+        ['CX', { iata: 'CX', icao: 'CPA', prefix: '160', name: 'Cathay Pacific', country: 'Hong Kong SAR', status: 'ACTIVE / IATA BSP' }],
+        ['BR', { iata: 'BR', icao: 'EVA', prefix: '695', name: 'EVA Air', country: 'Taiwan', status: 'ACTIVE / IATA BSP' }],
+        ['MU', { iata: 'MU', icao: 'CES', prefix: '781', name: 'China Eastern Airlines', country: 'China', status: 'ACTIVE / IATA BSP' }],
+        ['EK', { iata: 'EK', icao: 'UAE', prefix: '176', name: 'Emirates', country: 'United Arab Emirates', status: 'ACTIVE / IATA BSP' }],
+        ['QR', { iata: 'QR', icao: 'QTR', prefix: '157', name: 'Qatar Airways', country: 'Qatar', status: 'ACTIVE / IATA BSP' }],
+        ['EY', { iata: 'EY', icao: 'ETD', prefix: '607', name: 'Etihad Airways', country: 'United Arab Emirates', status: 'ACTIVE / IATA BSP' }],
+        ['BA', { iata: 'BA', icao: 'BAW', prefix: '125', name: 'British Airways', country: 'United Kingdom', status: 'ACTIVE / IATA BSP' }],
+        ['LH', { iata: 'LH', icao: 'DLH', prefix: '220', name: 'Lufthansa', country: 'Germany', status: 'ACTIVE / IATA BSP' }],
+        ['AF', { iata: 'AF', icao: 'AFR', prefix: '057', name: 'Air France', country: 'France', status: 'ACTIVE / IATA BSP' }],
+        ['KL', { iata: 'KL', icao: 'KLM', prefix: '074', name: 'KLM Royal Dutch Airlines', country: 'Netherlands', status: 'ACTIVE / IATA BSP' }],
+        ['TK', { iata: 'TK', icao: 'THY', prefix: '235', name: 'Turkish Airlines', country: 'Turkey', status: 'ACTIVE / IATA BSP' }],
+        ['UA', { iata: 'UA', icao: 'UAL', prefix: '016', name: 'United Airlines', country: 'United States', status: 'ACTIVE / IATA BSP' }],
+        ['AA', { iata: 'AA', icao: 'AAL', prefix: '001', name: 'American Airlines', country: 'United States', status: 'ACTIVE / IATA BSP' }],
+        ['DL', { iata: 'DL', icao: 'DAL', prefix: '006', name: 'Delta Air Lines', country: 'United States', status: 'ACTIVE / IATA BSP' }],
+        ['QF', { iata: 'QF', icao: 'QFA', prefix: '081', name: 'Qantas Airways', country: 'Australia', status: 'ACTIVE / IATA BSP' }],
+        ['FX', { iata: 'FX', icao: 'FDX', prefix: '023', name: 'FedEx Express', country: 'United States', status: 'ALL-CARGO FREIGHT' }],
+        ['5X', { iata: '5X', icao: 'UPS', prefix: '406', name: 'UPS Airlines', country: 'United States', status: 'ALL-CARGO FREIGHT' }],
+        ['CV', { iata: 'CV', icao: 'CLX', prefix: '172', name: 'Cargolux', country: 'Luxembourg', status: 'ALL-CARGO FREIGHT' }],
+        ['XJ', { iata: 'XJ', icao: 'VJT', prefix: '991', name: 'VistaJet / Exec Charter', country: 'Malta / Global', status: 'PRIVATE / CHARTER' }]
+      ]);
+
+      const COUNTRIES_MAP = new Map([
+        ['MY', { iso2: 'MY', iso3: 'MYS', name: 'MALAYSIA', currency: 'MYR', currencyName: 'Malaysian Ringgit', citizen: 'MYS', dial: '+60', tc: 'TC3' }],
+        ['SG', { iso2: 'SG', iso3: 'SGP', name: 'SINGAPORE', currency: 'SGD', currencyName: 'Singapore Dollar', citizen: 'SGP', dial: '+65', tc: 'TC3' }],
+        ['ID', { iso2: 'ID', iso3: 'IDN', name: 'INDONESIA', currency: 'IDR', currencyName: 'Indonesian Rupiah', citizen: 'IDN', dial: '+62', tc: 'TC3' }],
+        ['TH', { iso2: 'TH', iso3: 'THA', name: 'THAILAND', currency: 'THB', currencyName: 'Thai Baht', citizen: 'THA', dial: '+66', tc: 'TC3' }],
+        ['JP', { iso2: 'JP', iso3: 'JPN', name: 'JAPAN', currency: 'JPY', currencyName: 'Japanese Yen', citizen: 'JPN', dial: '+81', tc: 'TC3' }],
+        ['KR', { iso2: 'KR', iso3: 'KOR', name: 'SOUTH KOREA', currency: 'KRW', currencyName: 'South Korean Won', citizen: 'KOR', dial: '+82', tc: 'TC3' }],
+        ['CN', { iso2: 'CN', iso3: 'CHN', name: 'CHINA', currency: 'CNY', currencyName: 'Chinese Yuan Renminbi', citizen: 'CHN', dial: '+86', tc: 'TC3' }],
+        ['AE', { iso2: 'AE', iso3: 'ARE', name: 'UNITED ARAB EMIRATES', currency: 'AED', currencyName: 'UAE Dirham', citizen: 'ARE', dial: '+971', tc: 'TC2' }],
+        ['QA', { iso2: 'QA', iso3: 'QAT', name: 'QATAR', currency: 'QAR', currencyName: 'Qatari Riyal', citizen: 'QAT', dial: '+974', tc: 'TC2' }],
+        ['GB', { iso2: 'GB', iso3: 'GBR', name: 'UNITED KINGDOM', currency: 'GBP', currencyName: 'British Pound Sterling', citizen: 'GBR', dial: '+44', tc: 'TC2' }],
+        ['DE', { iso2: 'DE', iso3: 'DEU', name: 'GERMANY', currency: 'EUR', currencyName: 'Euro', citizen: 'DEU', dial: '+49', tc: 'TC2' }],
+        ['FR', { iso2: 'FR', iso3: 'FRA', name: 'FRANCE', currency: 'EUR', currencyName: 'Euro', citizen: 'FRA', dial: '+33', tc: 'TC2' }],
+        ['US', { iso2: 'US', iso3: 'USA', name: 'UNITED STATES', currency: 'USD', currencyName: 'US Dollar', citizen: 'USA', dial: '+1', tc: 'TC1' }],
+        ['CA', { iso2: 'CA', iso3: 'CAN', name: 'CANADA', currency: 'CAD', currencyName: 'Canadian Dollar', citizen: 'CAN', dial: '+1', tc: 'TC1' }],
+        ['AU', { iso2: 'AU', iso3: 'AUS', name: 'AUSTRALIA', currency: 'AUD', currencyName: 'Australian Dollar', citizen: 'AUS', dial: '+61', tc: 'TC3' }],
+        ['BR', { iso2: 'BR', iso3: 'BRA', name: 'BRAZIL', currency: 'BRL', currencyName: 'Brazilian Real', citizen: 'BRA', dial: '+55', tc: 'TC1' }],
+        ['IN', { iso2: 'IN', iso3: 'IND', name: 'INDIA', currency: 'INR', currencyName: 'Indian Rupee', citizen: 'IND', dial: '+91', tc: 'TC3' }],
+        ['ZA', { iso2: 'ZA', iso3: 'ZAF', name: 'SOUTH AFRICA', currency: 'ZAR', currencyName: 'South African Rand', citizen: 'ZAF', dial: '+27', tc: 'TC2' }]
+      ]);
+
+      const AIRCRAFT_SPECS = {
+        '738': { iata: '738', icao: 'B738', name: 'Boeing 737-800' },
+        '320': { iata: '320', icao: 'A320', name: 'Airbus A320-200' },
+        '32Q': { iata: '32Q', icao: 'A21N', name: 'Airbus A321neo' },
+        '359': { iata: '359', icao: 'A359', name: 'Airbus A350-900' },
+        '388': { iata: '388', icao: 'A388', name: 'Airbus A380-800' },
+        '77W': { iata: '77W', icao: 'B77W', name: 'Boeing 777-300ER' },
+        '77X': { iata: '77X', icao: 'B77L', name: 'Boeing 777F Freighter' },
+        '74Y': { iata: '74Y', icao: 'B748', name: 'Boeing 747-8F Freighter' },
+        '789': { iata: '789', icao: 'B789', name: 'Boeing 787-9 Dreamliner' },
+        'AT7': { iata: 'AT7', icao: 'AT76', name: 'ATR 72-600 Turboprop' },
+        'GLF': { iata: 'GLF', icao: 'GLF6', name: 'Gulfstream G650ER BizJet' },
+        'GJ6': { iata: 'GJ6', icao: 'GLEX', name: 'Bombardier Global 7500' }
+      };
+
+      const LIVE_FLIGHTS = [
+        { flightNo: 'MH2505', callsign: 'MAS2505', carrier: 'MH', flightType: 'COMMERCIAL', origin: 'KCH', dest: 'KUL', orgTerm: 'T1', dstTerm: 'T1', gate: 'A4', dep: '10:30', arr: '12:20', status: 'CRUISING', progress: 64, alt: 35000, spd: 458, vs: 0, hdg: 268, lat: 1.98, lon: 106.82, remTime: '00H 41M', distNm: 526, equip: '738' },
+        { flightNo: 'AK5232', callsign: 'AXM5232', carrier: 'AK', flightType: 'COMMERCIAL', origin: 'KCH', dest: 'KUL', orgTerm: 'T1', dstTerm: 'T2', gate: 'B2', dep: '08:00', arr: '09:45', status: 'LANDED', progress: 100, alt: 0, spd: 0, vs: 0, hdg: 271, lat: 2.7456, lon: 101.7099, remTime: '00H 00M', distNm: 526, equip: '320' },
+        { flightNo: 'MH2715', callsign: 'MAS2715', carrier: 'MH', flightType: 'COMMERCIAL', origin: 'SBW', dest: 'KUL', orgTerm: 'T1', dstTerm: 'T1', gate: 'G2', dep: '11:15', arr: '13:15', status: 'CLIMBING', progress: 22, alt: 24500, spd: 412, vs: 1850, hdg: 265, lat: 2.38, lon: 109.75, remTime: '01H 33M', distNm: 615, equip: '738' },
+        { flightNo: 'MY3104', callsign: 'MWG3104', carrier: 'MY', flightType: 'REGIONAL', origin: 'KCH', dest: 'SBW', orgTerm: 'T1', dstTerm: 'T1', gate: 'R1', dep: '11:40', arr: '12:25', status: 'IN FLIGHT', progress: 51, alt: 17000, spd: 268, vs: 0, hdg: 64, lat: 1.88, lon: 111.16, remTime: '00H 22M', distNm: 108, equip: 'AT7' },
+        { flightNo: 'MY3218', callsign: 'MWG3218', carrier: 'MY', flightType: 'REGIONAL', origin: 'BKI', dest: 'MYY', orgTerm: 'T1', dstTerm: 'T1', gate: 'R3', dep: '11:00', arr: '11:55', status: 'DESCENDING', progress: 82, alt: 9400, spd: 235, vs: -1200, hdg: 234, lat: 4.61, lon: 114.38, remTime: '00H 10M', distNm: 155, equip: 'AT7' },
+        { flightNo: 'MH2', callsign: 'MAS2', carrier: 'MH', flightType: 'COMMERCIAL', origin: 'KUL', dest: 'LHR', orgTerm: 'T1', dstTerm: 'T4', gate: 'C12', dep: '09:50', arr: '16:15', status: 'CRUISING', progress: 44, alt: 38000, spd: 496, vs: 0, hdg: 308, lat: 28.45, lon: 58.12, remTime: '07H 28M', distNm: 5710, equip: '359' },
+        { flightNo: 'SQ322', callsign: 'SIA322', carrier: 'SQ', flightType: 'COMMERCIAL', origin: 'SIN', dest: 'LHR', orgTerm: 'T3', dstTerm: 'T2', gate: 'A10', dep: '23:30', arr: '05:55', status: 'CRUISING', progress: 68, alt: 40000, spd: 504, vs: 0, hdg: 304, lat: 45.22, lon: 24.85, remTime: '04H 18M', distNm: 5875, equip: '388' },
+        { flightNo: 'EK409', callsign: 'UAE409', carrier: 'EK', flightType: 'COMMERCIAL', origin: 'KUL', dest: 'DXB', orgTerm: 'T1', dstTerm: 'T3', gate: 'C21', dep: '10:15', arr: '13:30', status: 'CRUISING', progress: 55, alt: 36000, spd: 488, vs: 0, hdg: 298, lat: 15.62, lon: 76.41, remTime: '03H 15M', distNm: 3012, equip: '77W' },
+        { flightNo: 'QR845', callsign: 'QTR845', carrier: 'QR', flightType: 'COMMERCIAL', origin: 'KUL', dest: 'DOH', orgTerm: 'T1', dstTerm: 'T1', gate: 'C15', dep: '09:30', arr: '12:20', status: 'DESCENDING', progress: 88, alt: 14200, spd: 342, vs: -1650, hdg: 295, lat: 23.14, lon: 56.85, remTime: '00H 52M', distNm: 3180, equip: '359' },
+        { flightNo: 'JL724', callsign: 'JAL724', carrier: 'JL', flightType: 'COMMERCIAL', origin: 'KUL', dest: 'NRT', orgTerm: 'T1', dstTerm: 'T2', gate: 'C5', dep: '08:15', arr: '16:10', status: 'CRUISING', progress: 72, alt: 39000, spd: 518, vs: 0, hdg: 43, lat: 26.82, lon: 129.15, remTime: '01H 58M', distNm: 2918, equip: '789' },
+        { flightNo: 'NH816', callsign: 'ANA816', carrier: 'NH', flightType: 'COMMERCIAL', origin: 'KUL', dest: 'HND', orgTerm: 'T1', dstTerm: 'T3', gate: 'C8', dep: '14:15', arr: '22:15', status: 'SCHEDULED', progress: 0, alt: 0, spd: 0, vs: 0, hdg: 42, lat: 2.7456, lon: 101.7099, remTime: '07H 00M', distNm: 2895, equip: '789' },
+        { flightNo: 'KE672', callsign: 'KAL672', carrier: 'KE', flightType: 'COMMERCIAL', origin: 'KUL', dest: 'ICN', orgTerm: 'T1', dstTerm: 'T2', gate: 'C18', dep: '23:10', arr: '06:30', status: 'CRUISING', progress: 59, alt: 37000, spd: 495, vs: 0, hdg: 34, lat: 23.51, lon: 117.64, remTime: '02H 35M', distNm: 2492, equip: '388' },
+        { flightNo: 'CX722', callsign: 'CPA722', carrier: 'CX', flightType: 'COMMERCIAL', origin: 'KUL', dest: 'HKG', orgTerm: 'T1', dstTerm: 'T1', gate: 'C3', dep: '13:35', arr: '17:30', status: 'CLIMBING', progress: 18, alt: 26000, spd: 430, vs: 2100, hdg: 31, lat: 6.45, lon: 104.12, remTime: '03H 12M', distNm: 1365, equip: '359' },
+        { flightNo: 'QF2', callsign: 'QFA2', carrier: 'QF', flightType: 'COMMERCIAL', origin: 'SIN', dest: 'SYD', orgTerm: 'T1', dstTerm: 'T1', gate: 'D42', dep: '19:30', arr: '05:10', status: 'CRUISING', progress: 61, alt: 39000, spd: 512, vs: 0, hdg: 132, lat: -20.42, lon: 133.18, remTime: '03H 02M', distNm: 3398, equip: '388' },
+        { flightNo: 'BA11', callsign: 'BAW11', carrier: 'BA', flightType: 'COMMERCIAL', origin: 'LHR', dest: 'SIN', orgTerm: 'T5', dstTerm: 'T1', gate: 'B44', dep: '19:05', arr: '15:55', status: 'CRUISING', progress: 77, alt: 37000, spd: 505, vs: 0, hdg: 121, lat: 14.88, lon: 84.32, remTime: '02H 56M', distNm: 5875, equip: '388' },
+        { flightNo: 'LH782', callsign: 'DLH782', carrier: 'LH', flightType: 'COMMERCIAL', origin: 'FRA', dest: 'BKK', orgTerm: 'T1', dstTerm: 'T1', gate: 'Z52', dep: '22:00', arr: '14:10', status: 'CRUISING', progress: 81, alt: 37000, spd: 498, vs: 0, hdg: 116, lat: 21.12, lon: 83.44, remTime: '02H 04M', distNm: 4845, equip: '74Y' },
+        { flightNo: 'AF256', callsign: 'AFR256', carrier: 'AF', flightType: 'COMMERCIAL', origin: 'CDG', dest: 'SIN', orgTerm: 'T2E', dstTerm: 'T1', gate: 'K38', dep: '21:00', arr: '16:25', status: 'CRUISING', progress: 53, alt: 35000, spd: 492, vs: 0, hdg: 118, lat: 26.74, lon: 55.91, remTime: '05H 48M', distNm: 5790, equip: '77W' },
+        { flightNo: 'TK60', callsign: 'THY60', carrier: 'TK', flightType: 'COMMERCIAL', origin: 'IST', dest: 'KUL', orgTerm: 'T1', dstTerm: 'T1', gate: 'D8', dep: '01:55', arr: '17:15', status: 'CRUISING', progress: 66, alt: 37000, spd: 502, vs: 0, hdg: 114, lat: 16.45, lon: 77.88, remTime: '03H 38M', distNm: 4515, equip: '77W' },
+        { flightNo: 'UA1', callsign: 'UAL1', carrier: 'UA', flightType: 'COMMERCIAL', origin: 'SFO', dest: 'SIN', orgTerm: 'INTL', dstTerm: 'T3', gate: 'G9', dep: '22:45', arr: '06:50', status: 'CRUISING', progress: 49, alt: 36000, spd: 489, vs: 0, hdg: 256, lat: 24.18, lon: 162.45, remTime: '08H 15M', distNm: 7335, equip: '789' },
+        { flightNo: 'DL7', callsign: 'DAL7', carrier: 'DL', flightType: 'COMMERCIAL', origin: 'LAX', dest: 'HND', orgTerm: 'TBIT', dstTerm: 'T3', gate: '154', dep: '11:30', arr: '15:20', status: 'CRUISING', progress: 38, alt: 34000, spd: 482, vs: 0, hdg: 284, lat: 46.12, lon: -168.4, remTime: '07H 22M', distNm: 4760, equip: '359' },
+        { flightNo: 'AA100', callsign: 'AAL100', carrier: 'AA', flightType: 'COMMERCIAL', origin: 'JFK', dest: 'LHR', orgTerm: 'T8', dstTerm: 'T3', gate: '14', dep: '18:20', arr: '06:20', status: 'LANDED', progress: 100, alt: 0, spd: 0, vs: 0, hdg: 88, lat: 51.47, lon: -0.4543, remTime: '00H 00M', distNm: 2999, equip: '77W' },
+        { flightNo: 'FX98', callsign: 'FDX98', carrier: 'FX', flightType: 'CARGO', origin: 'HKG', dest: 'KUL', orgTerm: 'CARGO', dstTerm: 'MASkargo', gate: 'F12', dep: '09:10', arr: '13:05', status: 'CRUISING', progress: 71, alt: 36000, spd: 484, vs: 0, hdg: 211, lat: 8.62, lon: 105.44, remTime: '01H 08M', distNm: 1365, equip: '77X' },
+        { flightNo: '5X11', callsign: 'UPS11', carrier: '5X', flightType: 'CARGO', origin: 'ANC', dest: 'ICN', orgTerm: 'CARGO', dstTerm: 'CARGO', gate: 'C9', dep: '04:20', arr: '08:15', status: 'CRUISING', progress: 63, alt: 34000, spd: 479, vs: 0, hdg: 254, lat: 52.14, lon: 164.88, remTime: '02H 54M', distNm: 3250, equip: '74Y' },
+        { flightNo: 'CV742', callsign: 'CLX742', carrier: 'CV', flightType: 'CARGO', origin: 'LUX', dest: 'SIN', orgTerm: 'CARGO', dstTerm: 'ALPS', gate: 'P4', dep: '18:40', arr: '14:15', status: 'CRUISING', progress: 57, alt: 35000, spd: 491, vs: 0, hdg: 118, lat: 24.66, lon: 62.18, remTime: '05H 40M', distNm: 5690, equip: '74Y' },
+        { flightNo: 'MH6120', callsign: 'MAS6120', carrier: 'MH', flightType: 'CARGO', origin: 'KUL', dest: 'KCH', orgTerm: 'MASkargo', dstTerm: 'CARGO', gate: 'K2', dep: '11:00', arr: '12:50', status: 'IN FLIGHT', progress: 45, alt: 31000, spd: 446, vs: 0, hdg: 89, lat: 2.15, lon: 105.62, remTime: '01H 01M', distNm: 526, equip: '738' },
+        { flightNo: 'XJ801', callsign: 'VJT801', carrier: 'XJ', flightType: 'PRIVATE', origin: 'SIN', dest: 'KCH', orgTerm: 'SELETAR', dstTerm: 'VIP', gate: 'P1', dep: '10:45', arr: '12:15', status: 'CRUISING', progress: 58, alt: 43000, spd: 510, vs: 0, hdg: 87, lat: 1.43, lon: 107.68, remTime: '00H 38M', distNm: 386, equip: 'GLF' },
+        { flightNo: 'XJ905', callsign: 'VJT905', carrier: 'XJ', flightType: 'PRIVATE', origin: 'DXB', dest: 'LHR', orgTerm: 'VIP', dstTerm: 'FAB', gate: 'EXEC', dep: '08:30', arr: '12:55', status: 'CRUISING', progress: 69, alt: 45000, spd: 518, vs: 0, hdg: 311, lat: 43.82, lon: 16.44, remTime: '02H 08M', distNm: 2965, equip: 'GJ6' },
+        { flightNo: 'MH8810', callsign: 'MAS8810', carrier: 'MH', flightType: 'CHARTER', origin: 'KUL', dest: 'JED', orgTerm: 'T1', dstTerm: 'HAJJ', gate: 'C28', dep: '07:45', arr: '12:10', status: 'CRUISING', progress: 62, alt: 36000, spd: 494, vs: 0, hdg: 292, lat: 14.22, lon: 64.15, remTime: '03H 25M', distNm: 3820, equip: '388' },
+        { flightNo: 'AK9902', callsign: 'AXM9902', carrier: 'AK', flightType: 'CHARTER', origin: 'BKI', dest: 'TPE', orgTerm: 'T1', dstTerm: 'T1', gate: 'A7', dep: '10:20', arr: '13:55', status: 'CRUISING', progress: 54, alt: 35000, spd: 462, vs: 0, hdg: 16, lat: 16.28, lon: 118.84, remTime: '01H 38M', distNm: 1185, equip: '32Q' },
+        { flightNo: 'SQ888', callsign: 'SIA888', carrier: 'SQ', flightType: 'CHARTER', origin: 'SIN', dest: 'NRT', orgTerm: 'VIP', dstTerm: 'T1', gate: 'B6', dep: '09:00', arr: '16:50', status: 'CRUISING', progress: 65, alt: 39000, spd: 508, vs: 0, hdg: 44, lat: 24.15, lon: 127.62, remTime: '02H 25M', distNm: 2890, equip: '359' }
+      ];
+
+      let selectedRadarFlight = 'MH2505';
+      let lastRadarBlipPositions = [];
+
+      const terminalScreen = document.getElementById('terminal-screen');
+      const terminalForm = document.getElementById('terminal-form');
+      const terminalInput = document.getElementById('terminal-input');
+      const promptPrefix = document.getElementById('prompt-prefix');
+      const dutySelect = document.getElementById('duty-code-select');
+      const themeToggleBtn = document.getElementById('btn-theme-toggle');
+      const toastBanner = document.getElementById('toast-banner');
+
+      // -------------------------------------------------------------------
+      // DYNAMIC RANDOMIZED CHALLENGE MISSION & PASSENGER GENERATOR (v6.1)
+      // -------------------------------------------------------------------
+      const RANDOM_PAX_POOL = [
+        { surname: 'RAJAN', given: 'KAVITA', title: 'MS', city: 'PEN', phone: '6016-4419204-H', email: 'KAVITA.RAJAN@MAILBOX.ORG', ref: 'RAJAN' },
+        { surname: 'LIM', given: 'ZHI HAO', title: 'MR', city: 'KUL', phone: '6012-8834109-M', email: 'ZHIHAO.LIM@JETMAIL.COM', ref: 'ZHI HAO' },
+        { surname: 'ABDULLAH', given: 'FARAH NADIA', title: 'MS', city: 'BKI', phone: '6019-5520193-H', email: 'FARAH.NADIA@SKYNET.MY', ref: 'FARAH' },
+        { surname: 'WONG', given: 'MEI LING', title: 'MRS', city: 'SBW', phone: '6013-9041128-H', email: 'MEILING.WONG@GLOBEMAIL.COM', ref: 'MEI LING' },
+        { surname: 'SUBRAMANIAM', given: 'ARJUN', title: 'MR', city: 'KCH', phone: '6014-6612098-M', email: 'ARJUN.SUBRA@AERO-MAIL.COM', ref: 'ARJUN' },
+        { surname: 'HASSAN', given: 'DANISH IRFAN', title: 'MR', city: 'SIN', phone: '6581-2290481-M', email: 'DANISH.HASSAN@CLOUDPOST.SG', ref: 'DANISH' },
+        { surname: 'CHONG', given: 'JIA XUAN', title: 'MS', city: 'MYY', phone: '6017-3381920-H', email: 'JIAXUAN.CHONG@TRAVELHUB.COM', ref: 'JIA XUAN' },
+        { surname: 'ISMAIL', given: 'AMIRA SOFEA', title: 'MISS', city: 'KUL', phone: '6011-7402918-H', email: 'AMIRA.ISMAIL@ORBITMAIL.MY', ref: 'AMIRA' },
+        { surname: 'GOMEZ', given: 'MATEO LUCAS', title: 'MR', city: 'LAX', phone: '1310-5550194-M', email: 'MATEO.GOMEZ@PACIFICPOST.US', ref: 'MATEO' },
+        { surname: 'KOWALSKI', given: 'HANNA ZOFIA', title: 'MS', city: 'LHR', phone: '4420-79460182-H', email: 'HANNA.KOWALSKI@EUROMAIL.UK', ref: 'HANNA' },
+        { surname: 'TAKAHASHI', given: 'RENJI', title: 'MR', city: 'NRT', phone: '8190-44182209-M', email: 'RENJI.TAKAHASHI@TOKYOAIR.JP', ref: 'RENJI' },
+        { surname: 'PEREIRA', given: 'ISABELLA', title: 'MRS', city: 'SYD', phone: '6141-2908374-H', email: 'ISABELLA.PEREIRA@AUSSIEPOST.AU', ref: 'ISABELLA' }
+      ];
+
+      const RANDOM_DATES = ['14NOV', '19NOV', '23NOV', '04DEC', '11DEC', '18DEC', '08JAN', '15JAN', '22JAN', '05FEB'];
+      const RANDOM_ROUTE_PAIRS = [
+        { org: 'KCH', dst: 'KUL', label: 'Kuching → Kuala Lumpur', sampleFlight: 'MH2505' },
+        { org: 'KUL', dst: 'BKI', label: 'Kuala Lumpur → Kota Kinabalu', sampleFlight: 'MH2715' },
+        { org: 'SBW', dst: 'KUL', label: 'Sibu → Kuala Lumpur', sampleFlight: 'MH2715' },
+        { org: 'KUL', dst: 'SIN', label: 'Kuala Lumpur → Singapore', sampleFlight: 'SQ322' },
+        { org: 'KUL', dst: 'LHR', label: 'Kuala Lumpur → London Heathrow', sampleFlight: 'MH2' },
+        { org: 'SIN', dst: 'NRT', label: 'Singapore → Tokyo Narita', sampleFlight: 'SQ888' },
+        { org: 'KUL', dst: 'DXB', label: 'Kuala Lumpur → Dubai', sampleFlight: 'EK409' },
+        { org: 'SIN', dst: 'SYD', label: 'Singapore → Sydney', sampleFlight: 'QF2' }
+      ];
+      const RANDOM_CLASSES = ['Y', 'M', 'B', 'H'];
+      const RANDOM_DIRECTORY_PACKS = [
+        { danQuery: 'TOKYO', dacCode: 'DXB', dcQuery: 'JP', dnaCode: 'EK', trackFlight: 'FX98' },
+        { danQuery: 'SYDNEY', dacCode: 'LHR', dcQuery: 'GB', dnaCode: 'SQ', trackFlight: 'SQ322' },
+        { danQuery: 'DUBAI', dacCode: 'NRT', dcQuery: 'DE', dnaCode: 'LH', trackFlight: 'XJ801' },
+        { danQuery: 'SEOUL', dacCode: 'SIN', dcQuery: 'SG', dnaCode: 'QR', trackFlight: 'CV742' },
+        { danQuery: 'JAKARTA', dacCode: 'FRA', dcQuery: 'US', dnaCode: 'TK', trackFlight: 'MH8810' },
+        { danQuery: 'TORONTO', dacCode: 'BKK', dcQuery: 'AU', dnaCode: 'BA', trackFlight: '5X11' }
+      ];
+
+      function pickRandom(list, excludeItem) {
+        if (!Array.isArray(list) || !list.length) return null;
+        const candidates = excludeItem ? list.filter((item) => item !== excludeItem) : list;
+        const pool = candidates.length ? candidates : list;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      function generateRandomMissionSet(previousMissions) {
+        const prevPax1 = previousMissions?.[0]?.meta?.pax;
+        const prevPax2 = previousMissions?.[1]?.meta?.pax;
+        const pax1 = pickRandom(RANDOM_PAX_POOL, prevPax1);
+        const pax2 = pickRandom(RANDOM_PAX_POOL, pax1 === prevPax2 ? pax1 : prevPax2);
+
+        const date1 = pickRandom(RANDOM_DATES, previousMissions?.[0]?.meta?.dateStr);
+        const date2 = pickRandom(RANDOM_DATES, date1);
+        const tkDate1 = pickRandom(['03NOV', '07NOV', '12NOV', '28NOV', '02DEC', '09JAN'], null);
+
+        const route1 = pickRandom(RANDOM_ROUTE_PAIRS.slice(0, 4), previousMissions?.[0]?.meta?.route);
+        const route2 = pickRandom(RANDOM_ROUTE_PAIRS.slice(4), previousMissions?.[1]?.meta?.route);
+        const cls1 = pickRandom(RANDOM_CLASSES, null);
+        const cls2 = pickRandom(['Y', 'M', 'B'], null);
+        const dirPack = pickRandom(RANDOM_DIRECTORY_PACKS, previousMissions?.[2]?.meta?.dirPack);
+
+        const nmCmd1 = `NM1${pax1.surname}/${pax1.given} ${pax1.title}`;
+        const apCmd1 = `AP ${pax1.city} ${pax1.phone}`;
+        const apeCmd1 = `APE ${pax1.email}`;
+        const tktlCmd1 = `TKTL${tkDate1}`;
+        const rfCmd1 = `RF ${pax1.ref}`;
+
+        const nmCmd2 = `NM1${pax2.surname}/${pax2.given} ${pax2.title}`;
+        const apCmd2 = `AP ${pax2.city} ${pax2.phone}`;
+        const apeCmd2 = `APE ${pax2.email}`;
+        const rfCmd2 = `RF ${pax2.ref}`;
+
+        const anCmd1 = `AN${date1}${route1.org}${route1.dst}`;
+        const ssCmd1 = `SS1${cls1}1`;
+
+        const anCmd2 = `AN${date2}${route2.org}${route2.dst}`;
+        const ssCmd2 = `SS1${cls2}1`;
+
+        const runId = `${Date.now().toString(36).slice(-4)}_${Math.floor(Math.random() * 900 + 100)}`;
+
+        return [
+          {
+            id: `m1_${runId}`,
+            meta: { pax: pax1, dateStr: date1, route: route1, cls: cls1 },
+            title: `Mission 1: ${route1.org}→${route1.dst} PNR & E-Ticket (${pax1.surname})`,
+            desc: `Check ${route1.label} on ${date1}, sell 1 ${cls1}-class seat for ${pax1.given} ${pax1.surname}, complete all 5 PRINT elements, commit (ER), and issue E-Ticket (TTP).`,
+            steps: [
+              {
+                id: `m1_an_${runId}`,
+                label: `Search ${route1.org}→${route1.dst} on ${date1}`,
+                hint: anCmd1,
+                pts: 15,
+                check: (c) => c === anCmd1 || new RegExp(`^AN\\d{2}[A-Z]{3}${route1.org}${route1.dst}(?:\\/[A-Z0-9]{2})?$`).test(c)
+              },
+              {
+                id: `m1_ss_${runId}`,
+                label: `Sell 1 ${cls1}-class segment`,
+                hint: ssCmd1,
+                pts: 15,
+                check: (c) =>
+                  new RegExp(`^SS1${cls1}\\d+$`).test(c) &&
+                  state.pnr.segments.some((s) => s.origin === route1.org && s.dest === route1.dst && s.cls === cls1)
+              },
+              {
+                id: `m1_nm_${runId}`,
+                label: `Add passenger ${pax1.surname}/${pax1.given}`,
+                hint: nmCmd1,
+                pts: 15,
+                check: () =>
+                  state.pnr.passengers.some(
+                    (p) => p.display.includes(pax1.surname) && p.display.includes(pax1.given)
+                  )
+              },
+              {
+                id: `m1_ap_${runId}`,
+                label: 'Record phone or email contact',
+                hint: `${apCmd1}  |  ${apeCmd1}`,
+                pts: 15,
+                check: () => state.pnr.contacts.length > 0
+              },
+              {
+                id: `m1_tk_${runId}`,
+                label: 'Set ticketing time limit (TKTL/TKOK)',
+                hint: tktlCmd1,
+                pts: 10,
+                check: () => Boolean(state.pnr.tk)
+              },
+              {
+                id: `m1_rf_${runId}`,
+                label: 'Set Received From element (RF)',
+                hint: rfCmd1,
+                pts: 10,
+                check: () => Boolean(state.pnr.rf)
+              },
+              {
+                id: `m1_er_${runId}`,
+                label: 'Commit PNR & generate RLR (ER)',
+                hint: 'ER',
+                pts: 10,
+                check: (c) =>
+                  (c === 'ER' || c === 'ET') &&
+                  Boolean(state.pnr.committed && state.pnr.rlr) &&
+                  state.pnr.segments.some((s) => s.origin === route1.org && s.dest === route1.dst)
+              },
+              {
+                id: `m1_ttp_${runId}`,
+                label: 'Issue 13-digit E-Ticket (TTP)',
+                hint: 'TTP',
+                pts: 10,
+                check: (c) =>
+                  c.startsWith('TTP') &&
+                  Boolean(state.pnr.eticket) &&
+                  state.pnr.segments.some((s) => s.origin === route1.org && s.dest === route1.dst)
+              }
+            ]
+          },
+          {
+            id: `m2_${runId}`,
+            meta: { pax: pax2, dateStr: date2, route: route2, cls: cls2 },
+            title: `Mission 2: ${route2.org}→${route2.dst} Long-Haul (${pax2.surname})`,
+            desc: `Check ${route2.label} on ${date2}, sell 1 ${cls2}-class seat for ${pax2.given} ${pax2.surname}, complete PNR elements, save (ER), and issue ticket (TTP).`,
+            steps: [
+              {
+                id: `m2_an_${runId}`,
+                label: `Search ${route2.org}→${route2.dst} on ${date2}`,
+                hint: anCmd2,
+                pts: 20,
+                check: (c) => c === anCmd2 || new RegExp(`^AN\\d{2}[A-Z]{3}${route2.org}${route2.dst}(?:\\/[A-Z0-9]{2})?$`).test(c)
+              },
+              {
+                id: `m2_ss_${runId}`,
+                label: `Sell 1 ${cls2}-class seat on ${route2.org}→${route2.dst}`,
+                hint: ssCmd2,
+                pts: 20,
+                check: (c) =>
+                  new RegExp(`^SS\\d+[A-Z]\\d+$`).test(c) &&
+                  state.pnr.segments.some((s) => s.origin === route2.org && s.dest === route2.dst)
+              },
+              {
+                id: `m2_nm_${runId}`,
+                label: `Add passenger ${pax2.surname}/${pax2.given}`,
+                hint: `${nmCmd2}  (or ${apCmd2} / ${apeCmd2} / ${rfCmd2})`,
+                pts: 20,
+                check: () =>
+                  state.pnr.passengers.some(
+                    (p) => p.display.includes(pax2.surname) && p.display.includes(pax2.given)
+                  )
+              },
+              {
+                id: `m2_er_${runId}`,
+                label: `Commit ${route2.org}→${route2.dst} PNR (ER)`,
+                hint: 'ER',
+                pts: 20,
+                check: (c) =>
+                  (c === 'ER' || c === 'ET') &&
+                  Boolean(state.pnr.committed && state.pnr.rlr) &&
+                  state.pnr.segments.some((s) => s.origin === route2.org && s.dest === route2.dst)
+              },
+              {
+                id: `m2_ttp_${runId}`,
+                label: `Issue E-Ticket for ${route2.org}→${route2.dst}`,
+                hint: 'TTP',
+                pts: 20,
+                check: (c) =>
+                  c.startsWith('TTP') &&
+                  Boolean(state.pnr.eticket) &&
+                  state.pnr.segments.some((s) => s.origin === route2.org && s.dest === route2.dst)
+              }
+            ]
+          },
+          {
+            id: `m3_${runId}`,
+            meta: { dirPack },
+            title: `Mission 3: Global Directory & Radar (${dirPack.trackFlight})`,
+            desc: `Encode ${dirPack.danQuery}, decode ${dirPack.dacCode}, query country ${dirPack.dcQuery}, look up carrier ${dirPack.dnaCode}, and track live flight ${dirPack.trackFlight}.`,
+            steps: [
+              {
+                id: `m3_dan_${runId}`,
+                label: `Encode city/airport with DAN ${dirPack.danQuery}`,
+                hint: `DAN ${dirPack.danQuery}`,
+                pts: 20,
+                check: (c) => c === `DAN ${dirPack.danQuery}` || /^DAN [A-Z0-9 ]{2,}$/.test(c)
+              },
+              {
+                id: `m3_dac_${runId}`,
+                label: `Decode airport code with DAC ${dirPack.dacCode}`,
+                hint: `DAC ${dirPack.dacCode}`,
+                pts: 20,
+                check: (c) => c === `DAC ${dirPack.dacCode}` || /^DAC [A-Z]{3}$/.test(c)
+              },
+              {
+                id: `m3_dc_${runId}`,
+                label: `Query country code/name with DC ${dirPack.dcQuery}`,
+                hint: `DC ${dirPack.dcQuery}`,
+                pts: 20,
+                check: (c) => c === `DC ${dirPack.dcQuery}` || /^DC\s?[A-Z]{2,}$/.test(c)
+              },
+              {
+                id: `m3_dna_${runId}`,
+                label: `Decode airline with DNA${dirPack.dnaCode}`,
+                hint: `DNA${dirPack.dnaCode}`,
+                pts: 20,
+                check: (c) => c === `DNA${dirPack.dnaCode}` || /^DNA\s?[A-Z0-9 ]{2,}$/.test(c)
+              },
+              {
+                id: `m3_fl_${runId}`,
+                label: `Track live flight ${dirPack.trackFlight} on radar`,
+                hint: `FL ${dirPack.trackFlight}`,
+                pts: 20,
+                check: (c) => c === `FL ${dirPack.trackFlight}` || c === `TRACK ${dirPack.trackFlight}` || /^(FL|TRACK)\s+[A-Z0-9]{2,7}$/.test(c)
+              }
+            ]
+          }
+        ];
+      }
+
+      const CHALLENGE_MISSIONS = generateRandomMissionSet([]);
+
+      function regenerateAllMissions() {
+        const freshMissions = generateRandomMissionSet(CHALLENGE_MISSIONS);
+        CHALLENGE_MISSIONS.splice(0, CHALLENGE_MISSIONS.length, ...freshMissions);
+        state.challenge.completedSteps = {};
+        renderChallengeInspector();
+        showToast('🎲 NEW RANDOMIZED MISSIONS & PASSENGERS GENERATED');
+      }
+
+      function updateSessionIdentity(pcc, agent, duty) {
+        const cleanPcc = String(pcc || 'PCC0001').trim().toUpperCase() || 'PCC0001';
+        const cleanAgent = String(agent || 'AGENT-01').trim().toUpperCase() || 'AGENT-01';
+        const cleanDuty = String(duty || 'SU').trim().toUpperCase() || 'SU';
+
+        state.office = cleanPcc;
+        state.agent = cleanAgent;
+        state.duty = cleanDuty;
+
+        if (promptPrefix) {
+          promptPrefix.textContent = `${state.office}/${state.duty}>`;
+        }
+        if (dutySelect && dutySelect.value !== state.duty) {
+          dutySelect.value = state.duty;
+        }
+        const metaEl = document.getElementById('header-session-meta');
+        if (metaEl) {
+          metaEl.innerHTML = `PCC: <strong class="text-amber-300">${escapeHtml(state.office)}</strong> • SIGN: <strong class="text-slate-200">${escapeHtml(state.agent)}</strong> • GLOBAL MULTI-HUB AIRSPACE FEED`;
+        }
+      }
+
+      function computeTotalChallengePoints() {
+        let earned = 0;
+        let maxPts = 0;
+        CHALLENGE_MISSIONS.forEach((m) => {
+          m.steps.forEach((s) => {
+            maxPts += s.pts;
+            if (state.challenge.completedSteps[s.id]) {
+              earned += s.pts;
+            }
+          });
+        });
+        return { earned, maxPts };
+      }
+
+      function renderChallengeInspector() {
+        const idx = state.challenge.activeMissionIdx || 0;
+        const mission = CHALLENGE_MISSIONS[idx] || CHALLENGE_MISSIONS[0];
+        const { earned } = computeTotalChallengePoints();
+
+        document.querySelectorAll('.mission-select-btn').forEach((btn, bIdx) => {
+          btn.className =
+            bIdx === idx
+              ? 'mission-select-btn py-2 px-2 rounded-lg border border-cyan-500 bg-cyan-950/60 text-cyan-200 font-bold cursor-pointer transition'
+              : 'mission-select-btn py-2 px-2 rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-slate-200 font-bold cursor-pointer transition';
+        });
+
+        const doneCount = mission.steps.filter((s) => state.challenge.completedSteps[s.id]).length;
+        const pct = Math.round((doneCount / mission.steps.length) * 100);
+
+        const titleEl = document.getElementById('mission-title');
+        const descEl = document.getElementById('mission-desc');
+        const pctEl = document.getElementById('mission-pct-badge');
+        const barEl = document.getElementById('mission-progress-bar');
+        const totalEl = document.getElementById('challenge-total-pts');
+        const hudEl = document.getElementById('header-challenge-score');
+
+        if (titleEl) titleEl.textContent = mission.title;
+        if (descEl) descEl.textContent = mission.desc;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (barEl) barEl.style.width = `${pct}%`;
+        if (totalEl) totalEl.textContent = `TOTAL: ${earned} PTS`;
+        if (hudEl) hudEl.textContent = `MISSION ${idx + 1}: ${pct}% (${earned} PTS)`;
+
+        const stepsEl = document.getElementById('mission-steps-list');
+        if (stepsEl) {
+          stepsEl.innerHTML = mission.steps
+            .map((s) => {
+              const done = Boolean(state.challenge.completedSteps[s.id]);
+              return `
+                <div class="rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 ${
+                  done
+                    ? 'bg-emerald-950/40 border-emerald-700/80 text-emerald-200'
+                    : 'bg-slate-900/90 border-slate-800 text-slate-300'
+                }">
+                  <div class="min-w-0">
+                    <div>${done ? '✅' : '⬜'} <span>${escapeHtml(s.label)}</span></div>
+                    ${
+                      state.challenge.showHints && !done
+                        ? `<div class="text-[10px] text-amber-300/90 mt-0.5">HINT: <button type="button" data-hint-cmd="${escapeHtml(s.hint)}" class="challenge-hint-btn underline hover:text-amber-200 cursor-pointer">${escapeHtml(s.hint)}</button></div>`
+                        : ''
+                    }
+                  </div>
+                  <span class="text-[10px] font-extrabold shrink-0 ${done ? 'text-emerald-300' : 'text-slate-400'}">+${s.pts}</span>
+                </div>
+              `;
+            })
+            .join('');
+
+          stepsEl.querySelectorAll('.challenge-hint-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (terminalInput) {
+                terminalInput.value = btn.dataset.hintCmd || '';
+                terminalInput.focus();
+              }
+            });
+          });
+        }
+      }
+
+      function evaluateChallengeProgress(cleanCmd) {
+        let newlyCompleted = 0;
+        CHALLENGE_MISSIONS.forEach((m) => {
+          m.steps.forEach((s) => {
+            if (!state.challenge.completedSteps[s.id] && s.check(cleanCmd)) {
+              state.challenge.completedSteps[s.id] = true;
+              newlyCompleted += s.pts;
+            }
+          });
+        });
+        renderChallengeInspector();
+        if (newlyCompleted > 0) {
+          showToast(`🏆 CHALLENGE STEP COMPLETED (+${newlyCompleted} PTS)`);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toastBanner) return;
+        toastBanner.textContent = msg;
+        toastBanner.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBanner.classList.add('hidden');
+        }, 2800);
+      }
+
+      function generateRecordLocator() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let rlr = '';
+        for (let i = 0; i < 6; i++) {
+          rlr += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return state.registry[rlr] ? generateRecordLocator() : rlr;
+      }
+
+      function computeFareSummary(pnr) {
+        if (!pnr || !pnr.segments || !pnr.segments.length) return null;
+        const paxCount = Math.max(1, pnr.passengers.length || 1);
+        let basePerPax = 0;
+        let taxPerPax = 0;
+        pnr.segments.forEach((s) => {
+          basePerPax += s.fareBase || 210;
+          taxPerPax += s.tax || 59;
+        });
+        return {
+          currency: 'MYR',
+          paxCount,
+          base: basePerPax * paxCount,
+          tax: taxPerPax * paxCount,
+          total: (basePerPax + taxPerPax) * paxCount
+        };
+      }
+
+      function appendStructuredOutput(cmd, bodyText, badges = [], isError = false) {
+        if (!terminalScreen) return;
+        const card = document.createElement('div');
+        card.className = `gds-card-line rounded-xl border p-3 shadow-sm ${
+          isError
+            ? 'bg-rose-950/25 border-rose-800/70'
+            : 'bg-slate-900/90 border-slate-800'
+        }`;
+
+        const badgeHtml = badges
+          .map((b) => {
+            const toneMap = {
+              cyan: 'bg-cyan-950 text-cyan-300 border-cyan-800',
+              emerald: 'bg-emerald-950 text-emerald-300 border-emerald-800',
+              amber: 'bg-amber-950 text-amber-300 border-amber-800',
+              slate: 'bg-slate-800 text-slate-300 border-slate-700'
+            };
+            const cls = toneMap[b.tone] || toneMap.slate;
+            return `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${cls}">${escapeHtml(b.label)}: ${escapeHtml(b.value)}</span>`;
+          })
+          .join('');
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 pb-1.5 mb-2 border-b border-slate-800/80 flex-wrap">
+            <div class="text-[11px] font-extrabold ${isError ? 'text-rose-300' : 'text-emerald-400'}">
+              ${escapeHtml(state.office)}/${escapeHtml(state.duty)}&gt; <span class="text-white">${escapeHtml(cmd)}</span>
+            </div>
+            <div class="flex items-center gap-1 flex-wrap">${badgeHtml}</div>
+          </div>
+          <pre class="whitespace-pre-wrap break-words text-[11px] leading-relaxed ${
+            isError ? 'text-rose-200' : 'text-cyan-100'
+          }">${escapeHtml(bodyText)}</pre>
+        `;
+        terminalScreen.appendChild(card);
+        terminalScreen.scrollTop = terminalScreen.scrollHeight;
+      }
+
+      function refreshPnrInspector() {
+        const pnr = state.pnr;
+        const setChk = (id, ok) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.className = ok
+            ? 'py-1.5 rounded border border-emerald-600 bg-emerald-950/70 text-emerald-300 font-extrabold'
+            : 'py-1.5 rounded border border-slate-800 bg-slate-950 text-slate-500 font-bold';
+        };
+        setChk('chk-nm', pnr.passengers.length > 0);
+        setChk('chk-itin', pnr.segments.length > 0);
+        setChk('chk-ap', pnr.contacts.length > 0);
+        setChk('chk-tk', Boolean(pnr.tk));
+        setChk('chk-rf', Boolean(pnr.rf));
+
+        const nmEl = document.getElementById('pane-nm');
+        if (nmEl) {
+          nmEl.innerHTML = pnr.passengers.length
+            ? pnr.passengers.map((p, idx) => `<div>${idx + 1}. ${escapeHtml(p.display)}</div>`).join('')
+            : '<span class="italic text-slate-500">-- No Passenger Elements --</span>';
+        }
+
+        const ssEl = document.getElementById('pane-ss');
+        if (ssEl) {
+          ssEl.innerHTML = pnr.segments.length
+            ? pnr.segments
+                .map(
+                  (s, idx) =>
+                    `<div class="flex items-center justify-between gap-2">
+                      <span>${idx + 1}. <strong class="text-cyan-300">${escapeHtml(s.flight)}</strong> ${escapeHtml(s.cls)} ${escapeHtml(s.date)} ${escapeHtml(s.origin)}→${escapeHtml(s.dest)}</span>
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                        s.status === 'HK'
+                          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                          : 'bg-amber-950 text-amber-300 border border-amber-800'
+                      }">${escapeHtml(s.status)}${s.qty}</span>
+                    </div>`
+                )
+                .join('')
+            : '<span class="italic text-slate-500">-- No Air Segments --</span>';
+        }
+
+        const apEl = document.getElementById('pane-ap');
+        if (apEl) {
+          apEl.innerHTML = pnr.contacts.length
+            ? pnr.contacts.map((c) => `<div>${escapeHtml(c.type)} ${escapeHtml(c.value)}</div>`).join('')
+            : '<span class="italic text-slate-500">-- None --</span>';
+        }
+
+        const tkrfEl = document.getElementById('pane-tkrf');
+        if (tkrfEl) {
+          const items = [];
+          if (pnr.tk) items.push(`<div>TK: ${escapeHtml(pnr.tk.line)}</div>`);
+          if (pnr.rf) items.push(`<div>RF: ${escapeHtml(pnr.rf.name)}</div>`);
+          if (pnr.rlr) items.push(`<div class="text-emerald-400 font-bold">RLR: ${escapeHtml(pnr.rlr)}</div>`);
+          tkrfEl.innerHTML = items.length ? items.join('') : '<span class="italic text-slate-500">-- None --</span>';
+        }
+
+        const fare = computeFareSummary(pnr);
+        const fareDetailsEl = document.getElementById('pane-fare-details');
+        const tktStatusEl = document.getElementById('pane-tkt-status');
+        const viewTktBtn = document.getElementById('btn-view-eticket');
+
+        if (fareDetailsEl) {
+          fareDetailsEl.innerHTML = fare
+            ? `BASE: ${fare.currency} ${fare.base}.00 • TAX: ${fare.currency} ${fare.tax}.00 • <strong class="text-emerald-300">TOTAL: ${fare.currency} ${fare.total}.00</strong>${
+                pnr.eticket ? `<div class="text-cyan-300 mt-1">TKT: ${escapeHtml(pnr.eticket.number)}</div>` : ''
+              }`
+            : 'Sell air segment to compute TST fare &amp; taxes.';
+        }
+
+        if (tktStatusEl) {
+          if (pnr.eticket) {
+            tktStatusEl.textContent = 'ISSUED';
+            tktStatusEl.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold';
+          } else if (pnr.committed) {
+            tktStatusEl.textContent = 'HK / READY';
+            tktStatusEl.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700 font-bold';
+          } else {
+            tktStatusEl.textContent = 'UNISSUED';
+            tktStatusEl.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-bold';
+          }
+        }
+
+        if (viewTktBtn) {
+          viewTktBtn.disabled = !pnr.eticket;
+        }
+      }
+
+      function buildAvailability(dateStr, org, dst, carrierFilter) {
+        if (!AIRPORTS_MAP.has(org) || !AIRPORTS_MAP.has(dst) || org === dst) return [];
+
+        const domesticTemplates = [
+          { carrier: 'MH', num: '2503', flightType: 'COMMERCIAL', eqp: '738', term: 'T1->T1', classes: 'J9 C9 D9 Y9 B9 M9 H9 K9', dep: '0540', arr: '0730', dur: '01H50M', fareBase: 210, tax: 59 },
+          { carrier: 'MH', num: '2505', flightType: 'COMMERCIAL', eqp: '738', term: 'T1->T1', classes: 'J9 C9 D9 Y9 B9 M9 H9 K9', dep: '1030', arr: '1220', dur: '01H50M', fareBase: 235, tax: 59 },
+          { carrier: 'AK', num: '5232', flightType: 'COMMERCIAL', eqp: '320', term: 'T1->T2', classes: 'Y9 H9 K9 L9 M9 V9', dep: '0800', arr: '0945', dur: '01H45M', fareBase: 149, tax: 48 },
+          { carrier: 'OD', num: '1604', flightType: 'COMMERCIAL', eqp: '738', term: 'T1->T1', classes: 'J4 C4 Y9 B9 M9 H9', dep: '1515', arr: '1705', dur: '01H50M', fareBase: 185, tax: 55 },
+          { carrier: 'MY', num: '3104', flightType: 'REGIONAL', eqp: 'AT7', term: 'T1->T1', classes: 'Y9 M9 H9', dep: '1140', arr: '1325', dur: '01H45M', fareBase: 175, tax: 42 }
+        ];
+
+        const longHaulTemplates = [
+          { carrier: 'MH', num: '2', flightType: 'COMMERCIAL', eqp: '359', term: 'T1->T4', classes: 'F4 J9 C9 D9 Y9 B9 M9 H9', dep: '0950', arr: '1615', dur: '13H25M', fareBase: 2890, tax: 420 },
+          { carrier: 'SQ', num: '322', flightType: 'COMMERCIAL', eqp: '388', term: 'T3->T2', classes: 'F4 J9 C9 Y9 B9 M9', dep: '2330', arr: '0555', dur: '13H25M', fareBase: 3250, tax: 445 },
+          { carrier: 'EK', num: '409', flightType: 'COMMERCIAL', eqp: '77W', term: 'T1->T3', classes: 'F4 J9 C9 Y9 B9 M9', dep: '1015', arr: '1645', dur: '13H30M', fareBase: 2980, tax: 410 },
+          { carrier: 'QR', num: '845', flightType: 'COMMERCIAL', eqp: '359', term: 'T1->T1', classes: 'J9 C9 D9 Y9 B9 M9', dep: '0930', arr: '1605', dur: '13H35M', fareBase: 2790, tax: 395 },
+          { carrier: 'BA', num: '12', flightType: 'COMMERCIAL', eqp: '789', term: 'T1->T5', classes: 'F2 J9 C9 W9 Y9 B9 M9', dep: '2240', arr: '0520', dur: '13H40M', fareBase: 3120, tax: 430 }
+        ];
+
+        const isShortHop = ['KCH', 'KUL', 'SBW', 'BKI', 'MYY', 'PEN', 'SIN', 'CGK', 'BKK'].includes(org) &&
+                           ['KCH', 'KUL', 'SBW', 'BKI', 'MYY', 'PEN', 'SIN', 'CGK', 'BKK'].includes(dst);
+
+        const pool = isShortHop ? domesticTemplates : longHaulTemplates;
+        const filtered = carrierFilter ? pool.filter((t) => t.carrier === carrierFilter) : pool;
+
+        return filtered.map((t, idx) => {
+          const spec = AIRCRAFT_SPECS[t.eqp] || { icao: t.eqp };
+          return {
+            line: idx + 1,
+            flight: `${t.carrier}${t.num}`,
+            carrier: t.carrier,
+            flightType: t.flightType,
+            origin: org,
+            dest: dst,
+            date: dateStr,
+            eqp: t.eqp,
+            eqpIcao: spec.icao,
+            term: t.term,
+            classes: t.classes,
+            dep: t.dep,
+            arr: t.arr,
+            dur: t.dur,
+            fareBase: t.fareBase,
+            tax: t.tax
+          };
+        });
+      }
+
+      function drawRadarCanvas(filteredFlights) {
+        const canvas = document.getElementById('radar-canvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(280, Math.floor(rect.width || 420));
+        const height = Math.max(150, Math.floor(rect.height || 160));
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, width, height);
+
+        // Radar coordinate grid
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.lineWidth = 1;
+        for (let gx = 1; gx < 6; gx++) {
+          const x = (width / 6) * gx;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let gy = 1; gy < 4; gy++) {
+          const y = (height / 4) * gy;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        const project = (lat, lon) => ({
+          x: ((lon + 180) / 360) * width,
+          y: ((90 - lat) / 180) * height
+        });
+
+        const typeColors = {
+          COMMERCIAL: '#22d3ee',
+          CARGO: '#fbbf24',
+          CHARTER: '#e879f9',
+          PRIVATE: '#34d399',
+          REGIONAL: '#818cf8'
+        };
+
+        lastRadarBlipPositions = [];
+
+        filteredFlights.forEach((f) => {
+          const orgAp = AIRPORTS_MAP.get(f.origin);
+          const dstAp = AIRPORTS_MAP.get(f.dest);
+          const pos = project(f.lat, f.lon);
+          const color = typeColors[f.flightType] || '#22d3ee';
+          const isSelected = f.flightNo === selectedRadarFlight;
+
+          if (orgAp && dstAp) {
+            const p1 = project(orgAp.lat, orgAp.lon);
+            const p2 = project(dstAp.lat, dstAp.lon);
+            ctx.strokeStyle = isSelected ? 'rgba(250, 204, 21, 0.65)' : 'rgba(148, 163, 184, 0.16)';
+            ctx.lineWidth = isSelected ? 1.5 : 0.8;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+
+          if (isSelected) {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, 7, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, isSelected ? 3.8 : 2.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (isSelected) {
+            ctx.font = 'bold 9px JetBrains Mono, monospace';
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText(f.flightNo, Math.min(width - 46, pos.x + 7), Math.max(11, pos.y - 4));
+          }
+
+          lastRadarBlipPositions.push({ flightNo: f.flightNo, x: pos.x, y: pos.y });
+        });
+      }
+
+      function renderRadarInspector() {
+        const typeVal = document.getElementById('radar-type-filter')?.value || 'ALL';
+        const statusVal = document.getElementById('radar-status-filter')?.value || 'ALL';
+        const hubVal = document.getElementById('radar-airport-filter')?.value || 'ALL';
+
+        const filtered = LIVE_FLIGHTS.filter((f) => {
+          if (typeVal !== 'ALL' && f.flightType !== typeVal) return false;
+          if (hubVal !== 'ALL' && f.origin !== hubVal && f.dest !== hubVal) return false;
+          if (statusVal === 'AIRBORNE' && !['IN FLIGHT', 'CLIMBING', 'CRUISING', 'DESCENDING'].includes(f.status)) return false;
+          if (statusVal === 'LANDED' && f.status !== 'LANDED') return false;
+          if (statusVal === 'SCHEDULED' && f.status !== 'SCHEDULED') return false;
+          return true;
+        });
+
+        const countEl = document.getElementById('radar-live-count');
+        if (countEl) countEl.textContent = `${filtered.length} ACTIVE`;
+
+        const active =
+          filtered.find((f) => f.flightNo === selectedRadarFlight) ||
+          LIVE_FLIGHTS.find((f) => f.flightNo === selectedRadarFlight) ||
+          filtered[0] ||
+          LIVE_FLIGHTS[0];
+
+        if (active) {
+          selectedRadarFlight = active.flightNo;
+          const acSpec = AIRCRAFT_SPECS[active.equip] || { iata: active.equip, icao: active.equip };
+          const pct = Math.round(active.progress);
+
+          const setText = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+          };
+
+          setText('rc-flight', active.flightNo);
+          setText('rc-type-badge', active.flightType);
+          setText('rc-status-badge', active.status);
+          setText('rc-callsign', active.callsign);
+          setText('rc-aircraft', `${acSpec.iata} / ${acSpec.icao}`);
+          setText('rc-alt-spd', `${active.alt.toLocaleString()}FT / ${active.spd}KTS`);
+          setText('rc-vs-hdg', `${active.vs >= 0 ? '+' : ''}${active.vs}FPM • ${String(active.hdg).padStart(3, '0')}°`);
+          setText('rc-coords', `${Math.abs(active.lat).toFixed(1)}°${active.lat >= 0 ? 'N' : 'S'}, ${Math.abs(active.lon).toFixed(1)}°${active.lon >= 0 ? 'E' : 'W'}`);
+          setText('rc-rem', `${active.remTime} LEFT`);
+          setText('rc-org', `${active.origin} (${active.orgTerm})`);
+          setText('rc-meta', `STD ${active.dep} • STA ${active.arr}`);
+          setText('rc-dst', `${active.dest} (${active.dstTerm})`);
+          setText('rc-dep-arr', `ETD ${active.dep} • ETA ${active.arr}`);
+          setText('rc-pct', `${pct}% ${active.status}`);
+
+          const bar = document.getElementById('rc-progress-bar');
+          const icon = document.getElementById('rc-plane-icon');
+          if (bar) bar.style.width = `${pct}%`;
+          if (icon) icon.style.left = `${pct}%`;
+        }
+
+        drawRadarCanvas(filtered);
+
+        const feedEl = document.getElementById('radar-flight-feed');
+        if (feedEl) {
+          feedEl.innerHTML = filtered
+            .map((f) => {
+              const isSel = f.flightNo === selectedRadarFlight;
+              return `
+                <button
+                  type="button"
+                  data-radar-flight="${escapeHtml(f.flightNo)}"
+                  class="radar-feed-card w-full text-left rounded-lg border px-2.5 py-2 transition cursor-pointer font-mono text-[11px] ${
+                    isSel
+                      ? 'bg-cyan-950/50 border-cyan-500 text-white'
+                      : 'bg-slate-950/90 hover:bg-slate-800/80 border-slate-800 text-slate-300'
+                  }"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <strong class="text-cyan-300">${escapeHtml(f.flightNo)}</strong>
+                      <span class="text-slate-400">(${escapeHtml(f.flightType)})</span>
+                    </div>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                      f.status === 'LANDED'
+                        ? 'bg-cyan-950 text-cyan-300 border border-cyan-800'
+                        : 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                    }">${escapeHtml(f.status)}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1">
+                    <span>${escapeHtml(f.origin)} → ${escapeHtml(f.dest)} • ${escapeHtml(f.equip)}</span>
+                    <span>${f.alt.toLocaleString()}FT • ${f.spd}KTS • ${Math.round(f.progress)}%</span>
+                  </div>
+                </button>
+              `;
+            })
+            .join('');
+
+          feedEl.querySelectorAll('.radar-feed-card').forEach((card) => {
+            card.addEventListener('click', () => {
+              const flNo = card.dataset.radarFlight;
+              if (flNo) {
+                selectedRadarFlight = flNo;
+                renderRadarInspector();
+                runCrypticCommand(`FL ${flNo}`);
+              }
+            });
+          });
+        }
+      }
+
+      const radarCanvasEl = document.getElementById('radar-canvas');
+      if (radarCanvasEl) {
+        radarCanvasEl.addEventListener('click', (e) => {
+          const rect = radarCanvasEl.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          let nearest = null;
+          let minDist = 18;
+          lastRadarBlipPositions.forEach((b) => {
+            const d = Math.hypot(b.x - cx, b.y - cy);
+            if (d < minDist) {
+              minDist = d;
+              nearest = b.flightNo;
+            }
+          });
+          if (nearest) {
+            selectedRadarFlight = nearest;
+            renderRadarInspector();
+            runCrypticCommand(`FL ${nearest}`);
+          }
+        });
+      }
+
+      setInterval(() => {
+        LIVE_FLIGHTS.forEach((f) => {
+          if (['IN FLIGHT', 'CLIMBING', 'CRUISING', 'DESCENDING'].includes(f.status)) {
+            f.progress = f.progress >= 99.5 ? 12 : Number((f.progress + 0.15).toFixed(2));
+            const orgAp = AIRPORTS_MAP.get(f.origin);
+            const dstAp = AIRPORTS_MAP.get(f.dest);
+            if (orgAp && dstAp) {
+              const t = f.progress / 100;
+              f.lat = Number((orgAp.lat + (dstAp.lat - orgAp.lat) * t).toFixed(4));
+              f.lon = Number((orgAp.lon + (dstAp.lon - orgAp.lon) * t).toFixed(4));
+            }
+          }
+        });
+        const radarPanel = document.getElementById('inspector-panel-radar');
+        if (radarPanel && !radarPanel.classList.contains('hidden')) {
+          renderRadarInspector();
+        }
+      }, 1000);
+
+      function renderRegistryList() {
+        const listEl = document.getElementById('registry-list');
+        const countEl = document.getElementById('saved-pnr-count');
+        const keys = Object.keys(state.registry || {});
+
+        if (countEl) {
+          countEl.textContent = `${keys.length} RLR`;
+        }
+
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        if (!keys.length) {
+          listEl.innerHTML = '<div class="text-center text-slate-500 font-mono text-[11px] py-2">No committed Record Locators yet.</div>';
+          return;
+        }
+
+        keys.slice().reverse().forEach((rlr) => {
+          const rec = state.registry[rlr];
+          const firstPax = rec.passengers && rec.passengers[0] ? rec.passengers[0].display : 'PAX';
+          const firstSeg = rec.segments && rec.segments[0] ? `${rec.segments[0].flight} ${rec.segments[0].origin}→${rec.segments[0].dest}` : 'NO SEG';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left bg-slate-950 hover:bg-slate-800/90 border border-slate-800 rounded-lg px-2.5 py-1.5 transition cursor-pointer flex items-center justify-between gap-2 font-mono text-[11px]';
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-extrabold text-cyan-300">${escapeHtml(rlr)} <span class="text-slate-400 font-normal">• ${escapeHtml(firstSeg)}</span></div>
+              <div class="text-[10px] text-slate-400 truncate">${escapeHtml(firstPax)}</div>
+            </div>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${
+              rec.eticket
+                ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                : 'bg-slate-800 text-slate-300 border border-slate-700'
+            }">${rec.eticket ? 'TKT' : 'HK'}</span>
+          `;
+          btn.addEventListener('click', () => {
+            runCrypticCommand(`RT${rlr}`);
+          });
+          listEl.appendChild(btn);
+        });
+      }
+
+      function formatPnrDisplay(pnr) {
+        const rlrLine = pnr.rlr
+          ? `--- RLR ---\nRP/${state.office}/${state.office}  ${state.duty}/1042AK  ${new Date().toISOString().slice(0, 10)}  RLR: ${pnr.rlr}`
+          : `RP/${state.office}/  ${state.duty}/1042AK  UNCOMMITTED PNR`;
+
+        const out = [rlrLine, '------------------------------------------------------------------------------------'];
+        let lineNo = 1;
+
+        pnr.passengers.forEach((p) => {
+          out.push(`${String(lineNo++).padStart(2, ' ')}  ${p.display}`);
+        });
+
+        pnr.segments.forEach((s) => {
+          const tktSuffix = pnr.eticket ? `  TKT:${pnr.eticket.number}` : '';
+          out.push(
+            `${String(lineNo++).padStart(2, ' ')}  ${s.flight.padEnd(7)} ${s.cls} ${s.date.padEnd(6)} ${s.origin}${s.dest} ${s.status}${s.qty}  ${s.dep} ${s.arr}  ${s.eqp}${tktSuffix}`
+          );
+        });
+
+        pnr.contacts.forEach((c) => {
+          out.push(`${String(lineNo++).padStart(2, ' ')}  ${c.type} ${c.value}`);
+        });
+
+        if (pnr.tk) {
+          out.push(`${String(lineNo++).padStart(2, ' ')}  ${pnr.tk.line}`);
+        }
+        if (pnr.rf) {
+          out.push(`RF  ${pnr.rf.name}`);
+        }
+
+        out.push('------------------------------------------------------------------------------------');
+        return out.join('\n');
+      }
+
+      // -------------------------------------------------------------------
+      // 6. CRYPTIC COMMAND PARSER & EXECUTION ENGINE
+      // -------------------------------------------------------------------
+      function runCrypticCommand(rawCmd) {
+        const cmd = String(rawCmd || '').trim().toUpperCase();
+        if (!cmd) return;
+
+        if (cmd === 'CLS' || cmd === 'CLEAR') {
+          if (terminalScreen) terminalScreen.innerHTML = '';
+          return;
+        }
+
+        if (cmd === 'HELP' || cmd === 'CMD') {
+          const helpLines = [
+            'AERO-GDS v5.0 SUPPORTED COMMANDS',
+            '------------------------------------------------------------------------------------',
+            'RADAR & TRACKING : FL | FL ALL | FL <FLIGHT> | FL <AIRPORT> | FL <TYPE> | TRACK <FLIGHT>',
+            '                   TYPES: COMMERCIAL, CARGO, CHARTER, PRIVATE, REGIONAL',
+            'ENCODE / DECODE  : DAN <CITY/AIRPORT> | DAC <3-LTR> | DC <COUNTRY/ISO> | DNA<2-LTR/NAME>',
+            'AVAILABILITY     : AN<DDMMM><ORG><DST>[/A<CARRIER>]   (E.G. AN29OCTKCHKUL)',
+            'PNR BUILD        : NM1<SURNAME>/<GIVEN> <TITLE> | SS<QTY><CLS><LINE> | AP <TEL> | APE <EMAIL>',
+            'PNR COMMIT & TKT : TKTL<DDMMM> / TKOK | RF <NAME> | ER / ET | RT[RLR] | TTP | XE<N> | XI | IG',
+            '------------------------------------------------------------------------------------'
+          ].join('\n');
+          appendStructuredOutput(cmd, helpLines, [
+            { label: 'MODES', value: 'GDS + RADAR', tone: 'cyan' }
+          ]);
+          return;
+        }
+
+        // FL / TRACK / RADAR — Global Live Flight Radar & Flight Status Tracker
+        if (
+          cmd === 'FL' ||
+          cmd === 'FL ALL' ||
+          cmd === 'RADAR' ||
+          cmd.startsWith('FL ') ||
+          cmd.startsWith('TRACK ')
+        ) {
+          const arg = cmd.startsWith('TRACK ')
+            ? cmd.replace(/^TRACK\s*/, '').trim()
+            : cmd === 'FL' || cmd === 'FL ALL' || cmd === 'RADAR'
+            ? ''
+            : cmd.replace(/^FL\s*/, '').trim();
+
+          // Check category filter (COMMERCIAL, CARGO, CHARTER, PRIVATE, REGIONAL)
+          const knownTypes = ['COMMERCIAL', 'CARGO', 'CHARTER', 'PRIVATE', 'REGIONAL'];
+          if (knownTypes.includes(arg)) {
+            const byType = LIVE_FLIGHTS.filter((f) => f.flightType === arg);
+            const typeSel = document.getElementById('radar-type-filter');
+            if (typeSel) {
+              typeSel.value = arg;
+              renderRadarInspector();
+            }
+            const lines = [
+              `GLOBAL RADAR CATEGORY // TYPE: ${arg} (${byType.length} FLIGHTS)`,
+              '------------------------------------------------------------------------------------',
+              'FLIGHT   CALLSIGN  ROUTE     STATUS      ALTITUDE    SPEED     PROGRESS  EQP',
+              '------------------------------------------------------------------------------------'
+            ];
+            byType.forEach((f) => {
+              lines.push(
+                `${f.flightNo.padEnd(8)} ${f.callsign.padEnd(9)} ${f.origin}->${f.dest}  ${f.status.padEnd(11)} ${String(f.alt).padStart(5, ' ')} FT  ${String(f.spd).padStart(3, ' ')} KTS  ${String(Math.round(f.progress)).padStart(3, ' ')}%       ${f.equip}`
+              );
+            });
+            lines.push('------------------------------------------------------------------------------------');
+            appendStructuredOutput(cmd, lines.join('\n'), [
+              { label: 'TYPE', value: arg, tone: 'amber' },
+              { label: 'MATCHES', value: String(byType.length), tone: 'emerald' }
+            ]);
+            return;
+          }
+
+          if (!arg) {
+            const lines = [
+              'AERO-GDS v5.0 GLOBAL FLIGHT RADAR // ALL FLIGHT CATEGORIES',
+              '------------------------------------------------------------------------------------',
+              'FLIGHT   TYPE        ROUTE     STATUS      ALTITUDE    SPEED     PROGRESS  DEP/ARR',
+              '------------------------------------------------------------------------------------'
+            ];
+            LIVE_FLIGHTS.forEach((f) => {
+              const altStr = `${String(f.alt).padStart(5, ' ')} FT`;
+              const spdStr = `${String(f.spd).padStart(3, ' ')} KTS`;
+              const pctStr = `${String(Math.round(f.progress)).padStart(3, ' ')}%`;
+              lines.push(
+                `${f.flightNo.padEnd(8)} ${f.flightType.padEnd(11)} ${f.origin}->${f.dest}  ${f.status.padEnd(11)} ${altStr}  ${spdStr}  ${pctStr}       ${f.dep}/${f.arr}`
+              );
+            });
+            lines.push('------------------------------------------------------------------------------------');
+            lines.push("TIP: TYPE 'FL MH2505' FOR FULL TELEMETRY, 'FL CARGO' BY TYPE, OR 'FL KCH' BY AIRPORT");
+
+            const airborne = LIVE_FLIGHTS.filter((f) =>
+              ['IN FLIGHT', 'CLIMBING', 'CRUISING', 'DESCENDING'].includes(f.status)
+            ).length;
+            const landed = LIVE_FLIGHTS.filter((f) => f.status === 'LANDED').length;
+            appendStructuredOutput(cmd, lines.join('\n'), [
+              { label: 'AIRBORNE', value: String(airborne), tone: 'emerald' },
+              { label: 'LANDED', value: String(landed), tone: 'cyan' },
+              { label: 'TOTAL', value: String(LIVE_FLIGHTS.length), tone: 'amber' }
+            ]);
+            return;
+          }
+
+          const byFlight = LIVE_FLIGHTS.find(
+            (f) => f.flightNo === arg || f.callsign === arg || f.flightNo.endsWith(arg)
+          );
+          if (byFlight) {
+            selectedRadarFlight = byFlight.flightNo;
+            renderRadarInspector();
+
+            const orgAp = AIRPORTS_MAP.get(byFlight.origin);
+            const dstAp = AIRPORTS_MAP.get(byFlight.dest);
+            const alInfo = AIRLINES_MAP.get(byFlight.carrier);
+            const acInfo = AIRCRAFT_SPECS[byFlight.equip] || { iata: byFlight.equip, icao: byFlight.equip, name: byFlight.equip };
+            const altMeters = Math.round(byFlight.alt * 0.3048);
+            const spdKmh = Math.round(byFlight.spd * 1.852);
+            const filledLen = Math.max(1, Math.min(22, Math.round((byFlight.progress / 100) * 22)));
+            const trackBar = `[${'='.repeat(filledLen - 1)}✈${'·'.repeat(Math.max(0, 22 - filledLen))}] ${Math.round(byFlight.progress)}%`;
+
+            const lines = [
+              `FULL TELEMETRY // ${byFlight.flightNo} (CALLSIGN ${byFlight.callsign}) — ${byFlight.flightType} [${byFlight.status}]`,
+              '------------------------------------------------------------------------------------',
+              `OPERATOR    : ${alInfo ? `${alInfo.name} (${alInfo.iata}/${alInfo.icao} • ACCT ${alInfo.prefix})` : byFlight.carrier}`,
+              `AIRCRAFT    : ${acInfo.name} (${acInfo.iata} / ${acInfo.icao})`,
+              `ORIGIN      : ${byFlight.origin} — ${orgAp ? `${orgAp.name} (${orgAp.city})` : byFlight.origin} • TERM ${byFlight.orgTerm} • GATE ${byFlight.gate}`,
+              `DESTINATION : ${byFlight.dest} — ${dstAp ? `${dstAp.name} (${dstAp.city})` : byFlight.dest} • TERM ${byFlight.dstTerm}`,
+              `SCHEDULE    : ETD ${byFlight.dep}  |  ETA ${byFlight.arr}  |  REM TIME: ${byFlight.remTime}  |  DIST: ${byFlight.distNm} NM`,
+              `DYNAMICS    : ALT ${byFlight.alt.toLocaleString()} FT (${altMeters.toLocaleString()} M) | SPD ${byFlight.spd} KTS (${spdKmh} KM/H) | V/S ${byFlight.vs} FPM | HDG ${String(byFlight.hdg).padStart(3, '0')}°`,
+              `COORDINATES : LAT ${byFlight.lat.toFixed(4)}°  LON ${byFlight.lon.toFixed(4)}°`,
+              `ROUTE TRACK : ${byFlight.origin} ${trackBar} ${byFlight.dest}`,
+              '------------------------------------------------------------------------------------'
+            ];
+
+            appendStructuredOutput(cmd, lines.join('\n'), [
+              { label: 'TYPE', value: byFlight.flightType, tone: 'amber' },
+              { label: 'STATUS', value: byFlight.status, tone: byFlight.status === 'LANDED' ? 'cyan' : 'emerald' },
+              { label: 'AIRCRAFT', value: `${acInfo.iata}/${acInfo.icao}`, tone: 'slate' }
+            ]);
+            return;
+          }
+
+          const byAirport = LIVE_FLIGHTS.filter((f) => f.origin === arg || f.dest === arg);
+          if (byAirport.length > 0) {
+            const filterSel = document.getElementById('radar-airport-filter');
+            if (filterSel && Array.from(filterSel.options).some((o) => o.value === arg)) {
+              filterSel.value = arg;
+              renderRadarInspector();
+            }
+            const lines = [
+              `FLIGHT RADAR FILTER // AIRPORT: ${arg} (${byAirport.length} MOVEMENTS)`,
+              '------------------------------------------------------------------------------------',
+              'FLIGHT   TYPE        DIRECTION    STATUS      ALTITUDE    SPEED     PROGRESS  DEP/ARR',
+              '------------------------------------------------------------------------------------'
+            ];
+            byAirport.forEach((f) => {
+              const dir = f.origin === arg ? `DEP ${f.origin}->${f.dest}` : `ARR ${f.origin}->${f.dest}`;
+              lines.push(
+                `${f.flightNo.padEnd(8)} ${f.flightType.padEnd(11)} ${dir.padEnd(12)} ${f.status.padEnd(11)} ${String(f.alt).padStart(5, ' ')} FT  ${String(f.spd).padStart(3, ' ')} KTS  ${String(Math.round(f.progress)).padStart(3, ' ')}%       ${f.dep}/${f.arr}`
+              );
+            });
+            lines.push('------------------------------------------------------------------------------------');
+            appendStructuredOutput(cmd, lines.join('\n'), [
+              { label: 'AIRPORT', value: arg, tone: 'cyan' },
+              { label: 'FLIGHTS', value: String(byAirport.length), tone: 'emerald' }
+            ]);
+            return;
+          }
+
+          appendStructuredOutput(
+            cmd,
+            `NO RADAR MATCH FOR "${arg}". TRY 'FL ALL', 'FL MH2505', 'FL CARGO', 'FL PRIVATE', OR 'FL KCH'.`,
+            [],
+            true
+          );
+          return;
+        }
+
+        // DAN <CITY / AIRPORT NAME>
+        if (cmd.startsWith('DAN ')) {
+          const query = cmd.slice(4).trim();
+          const matches = Array.from(AIRPORTS_MAP.values()).filter(
+            (a) =>
+              a.city.toUpperCase().includes(query) ||
+              a.name.toUpperCase().includes(query) ||
+              a.country.toUpperCase().includes(query) ||
+              a.iata === query
+          );
+
+          if (!matches.length) {
+            appendStructuredOutput(cmd, `NO AIRPORT/CITY MATCH FOR "${query}". TRY DAN KOTA KINABALU, DAN SIBU, OR DAN SINGAPORE.`, [], true);
+            return;
+          }
+
+          const lines = [
+            `ENCODE CITY/AIRPORT // QUERY: ${query} (${matches.length} FOUND)`,
+            '------------------------------------------------------------------------------------',
+            'IATA  ICAO  AIRPORT / CITY                        COUNTRY        TZ     COORDINATES',
+            '------------------------------------------------------------------------------------'
+          ];
+          matches.forEach((a) => {
+            lines.push(
+              `${a.iata.padEnd(5)} ${a.icao.padEnd(5)} ${(a.name + ' (' + a.city + ')').slice(0, 35).padEnd(35)} ${a.country.slice(0, 14).padEnd(14)} ${a.tz.padEnd(6)} ${a.coords}`
+            );
+          });
+          lines.push('------------------------------------------------------------------------------------');
+
+          const top = matches[0];
+          appendStructuredOutput(cmd, lines.join('\n'), [
+            { label: 'IATA', value: top.iata, tone: 'cyan' },
+            { label: 'ICAO', value: top.icao, tone: 'emerald' },
+            { label: 'TZ', value: top.tz, tone: 'amber' }
+          ]);
+          return;
+        }
+
+        // DAC <3-LETTER CODE>
+        if (cmd.startsWith('DAC ')) {
+          const code = cmd.slice(4).trim();
+          const ap = AIRPORTS_MAP.get(code);
+          if (!ap) {
+            appendStructuredOutput(cmd, `UNKNOWN 3-LETTER AIRPORT/CITY CODE "${code}". TRY DAC BKI, DAC LAX, OR DAC KUL.`, [], true);
+            return;
+          }
+          const lines = [
+            `DECODE AIRPORT / CITY // ${ap.iata} / ${ap.icao}`,
+            '------------------------------------------------------------------------------------',
+            `AIRPORT NAME : ${ap.name}`,
+            `CITY / STATE : ${ap.city} — ${ap.country}`,
+            `TIMEZONE     : ${ap.tz}`,
+            `COORDINATES  : ${ap.coords}`,
+            '------------------------------------------------------------------------------------'
+          ].join('\n');
+          appendStructuredOutput(cmd, lines, [
+            { label: 'CODE', value: ap.iata, tone: 'cyan' },
+            { label: 'ICAO', value: ap.icao, tone: 'emerald' },
+            { label: 'CITY', value: ap.city.toUpperCase(), tone: 'amber' }
+          ]);
+          return;
+        }
+
+        // DC <COUNTRY OR 2-LETTER CODE>
+        if (cmd.startsWith('DC ') || cmd.startsWith('DC')) {
+          const target = cmd.startsWith('DC ') ? cmd.slice(3).trim() : cmd.slice(2).trim();
+          let cObj = COUNTRIES_MAP.get(target);
+          if (!cObj && target) {
+            cObj = Array.from(COUNTRIES_MAP.values()).find(
+              (c) => c.name.includes(target) || c.iso3 === target
+            );
+          }
+          if (!cObj) {
+            appendStructuredOutput(cmd, `COUNTRY/CODE NOT FOUND FOR "${target}". TRY DC MALAYSIA, DC MY, OR DC BR.`, [], true);
+            return;
+          }
+          const lines = [
+            `COUNTRY & CURRENCY DIRECTORY // ${cObj.name}`,
+            '------------------------------------------------------------------------------------',
+            `COUNTRY NAME : ${cObj.name}`,
+            `ISO CODES    : ${cObj.iso2} / ${cObj.iso3}   |   TRAFFIC CONF: ${cObj.tc}`,
+            `CURRENCY     : ${cObj.currency} — ${cObj.currencyName}`,
+            `CITIZEN CODE : ${cObj.citizen}     |   INTL DIALING: ${cObj.dial}`,
+            '------------------------------------------------------------------------------------'
+          ].join('\n');
+          appendStructuredOutput(cmd, lines, [
+            { label: 'COUNTRY', value: cObj.iso2, tone: 'cyan' },
+            { label: 'CURRENCY', value: cObj.currency, tone: 'emerald' },
+            { label: 'CITIZEN', value: cObj.citizen, tone: 'amber' }
+          ]);
+          return;
+        }
+
+        // DNA<2-LETTER> OR DNA <AIRLINE NAME>
+        if (cmd.startsWith('DNA')) {
+          const query = cmd.slice(3).trim();
+          let al = AIRLINES_MAP.get(query);
+          if (!al && query) {
+            al = Array.from(AIRLINES_MAP.values()).find(
+              (item) => item.name.toUpperCase().includes(query) || item.icao === query
+            );
+          }
+          if (!al) {
+            appendStructuredOutput(cmd, `CARRIER NOT FOUND FOR "${query}". TRY DNAMH, DNAAK, OR DNA BRITISH AIRWAYS.`, [], true);
+            return;
+          }
+          const lines = [
+            `AIRLINE & ACCOUNTING DIRECTORY // ${al.name.toUpperCase()}`,
+            '------------------------------------------------------------------------------------',
+            `AIRLINE NAME : ${al.name}`,
+            `IATA / ICAO  : ${al.iata} / ${al.icao}`,
+            `3-DIGIT TKT  : ${al.prefix} (IATA Standard Ticket Prefix)`,
+            `COUNTRY/STAT : ${al.country} — ${al.status}`,
+            '------------------------------------------------------------------------------------'
+          ].join('\n');
+          appendStructuredOutput(cmd, lines, [
+            { label: 'IATA', value: al.iata, tone: 'cyan' },
+            { label: 'ICAO', value: al.icao, tone: 'emerald' },
+            { label: 'PREFIX', value: al.prefix, tone: 'amber' }
+          ]);
+          return;
+        }
+
+        // AN<DDMMM><ORG><DST>[/A<CARRIER>]
+        const anMatch = cmd.match(/^AN(\d{2}[A-Z]{3})([A-Z]{3})([A-Z]{3})(?:\/A([A-Z0-9]{2}))?$/);
+        if (anMatch) {
+          const [, dateStr, org, dst, carrierFilter] = anMatch;
+          const flights = buildAvailability(dateStr, org, dst, carrierFilter);
+          if (!flights.length) {
+            appendStructuredOutput(cmd, `NO FLIGHT AVAILABILITY FOR ${dateStr} ${org}${dst}${carrierFilter ? ' ON ' + carrierFilter : ''}.`, [], true);
+            return;
+          }
+          state.lastAvailability = flights;
+          state.lastAvailabilityMeta = { dateStr, org, dst };
+
+          const orgInfo = AIRPORTS_MAP.get(org);
+          const dstInfo = AIRPORTS_MAP.get(dst);
+          const corridorHdr = `${orgInfo ? `${orgInfo.city.toUpperCase()} (${orgInfo.icao})` : org} -> ${dstInfo ? `${dstInfo.city.toUpperCase()} (${dstInfo.icao})` : dst}`;
+
+          const lines = [
+            `WORLDWIDE AVAILABILITY & SCHEDULE // ${dateStr}  ${corridorHdr}${carrierFilter ? '  CARRIER: ' + carrierFilter : ''}`,
+            '----------------------------------------------------------------------------------------------------',
+            'LN  FLIGHT  TYPE        EQP(ICAO)  TERM      CLASSES                                 DEP   ARR   DUR',
+            '----------------------------------------------------------------------------------------------------'
+          ];
+          flights.forEach((f) => {
+            lines.push(
+              `${String(f.line).padEnd(3)} ${f.flight.padEnd(7)} ${f.flightType.padEnd(11)} ${(f.eqp + '/' + f.eqpIcao).padEnd(10)} ${f.term.padEnd(9)} ${f.classes.padEnd(39)} ${f.dep}  ${f.arr}  ${f.dur}`
+            );
+          });
+          lines.push('----------------------------------------------------------------------------------------------------');
+          lines.push('NEXT: SELL SEAT USING SS<QTY><CLASS><LINE> (E.G. SS1Y1) OR TRACK LIVE FLIGHT WITH FL <FLIGHT>');
+
+          appendStructuredOutput(cmd, lines.join('\n'), [
+            { label: 'ROUTE', value: `${org}->${dst}`, tone: 'cyan' },
+            { label: 'DATE', value: dateStr, tone: 'emerald' },
+            { label: 'OPTIONS', value: String(flights.length), tone: 'amber' }
+          ]);
+          return;
+        }
+
+        // NM1<SURNAME>/<FIRST> <TITLE>
+        if (cmd.startsWith('NM')) {
+          const paxPayload = cmd.slice(2).trim();
+          const cleanPayload = paxPayload.startsWith('1') ? paxPayload.slice(1) : paxPayload;
+          if (!cleanPayload.includes('/')) {
+            appendStructuredOutput(cmd, 'FORMAT ERROR: USE NM1SURNAME/GIVENNAME MS (E.G. NM1NURINA PILLIN/SIBAT MS).', [], true);
+            return;
+          }
+          state.pnr.passengers.push({ raw: cmd, display: cleanPayload });
+          state.pnr.committed = false;
+          refreshPnrInspector();
+          appendStructuredOutput(cmd, `PASSENGER ADDED: ${cleanPayload}\nTOTAL PASSENGERS IN PNR: ${state.pnr.passengers.length}`, [
+            { label: 'PAX COUNT', value: String(state.pnr.passengers.length), tone: 'cyan' },
+            { label: 'STATUS', value: 'ADDED', tone: 'emerald' }
+          ]);
+          return;
+        }
+
+        // SS<QTY><CLASS><LINE>
+        const ssMatch = cmd.match(/^SS(\d+)([A-Z])(\d+)$/);
+        if (ssMatch) {
+          const qty = parseInt(ssMatch[1], 10);
+          const cls = ssMatch[2];
+          const lineNo = parseInt(ssMatch[3], 10);
+
+          if (!state.lastAvailability.length) {
+            appendStructuredOutput(cmd, 'NO ACTIVE AVAILABILITY DISPLAY. RUN AN<DDMMM><ORG><DST> FIRST (E.G. AN29OCTKCHKUL).', [], true);
+            return;
+          }
+          const chosen = state.lastAvailability.find((f) => f.line === lineNo);
+          if (!chosen) {
+            appendStructuredOutput(cmd, `AVAILABILITY LINE ${lineNo} NOT FOUND IN LAST DISPLAY.`, [], true);
+            return;
+          }
+
+          const seg = {
+            flight: chosen.flight,
+            carrier: chosen.carrier,
+            origin: chosen.origin,
+            dest: chosen.dest,
+            date: chosen.date,
+            cls,
+            status: 'DK',
+            qty,
+            dep: chosen.dep,
+            arr: chosen.arr,
+            eqp: chosen.eqp,
+            fareBase: chosen.fareBase,
+            tax: chosen.tax
+          };
+          state.pnr.segments.push(seg);
+          state.pnr.committed = false;
+          refreshPnrInspector();
+
+          appendStructuredOutput(
+            cmd,
+            `SEGMENT SOLD: ${seg.flight} ${seg.cls} ${seg.date} ${seg.origin}${seg.dest} DK${seg.qty} (${seg.dep}-${seg.arr} ${seg.eqp})`,
+            [
+              { label: 'FLIGHT', value: seg.flight, tone: 'cyan' },
+              { label: 'CLASS', value: seg.cls, tone: 'emerald' },
+              { label: 'STATUS', value: `DK${seg.qty}`, tone: 'amber' }
+            ]
+          );
+          return;
+        }
+
+        // APE / APE- EMAIL
+        if (cmd.startsWith('APE')) {
+          const emailVal = cmd.slice(3).replace(/^[\s-]+/, '').trim();
+          if (!emailVal.includes('@')) {
+            appendStructuredOutput(cmd, 'INVALID EMAIL FORMAT. USE APE NURINA@GMAIL.COM OR APE-NURINA@GMAIL.COM.', [], true);
+            return;
+          }
+          state.pnr.contacts.push({ type: 'APE', value: emailVal });
+          state.pnr.committed = false;
+          refreshPnrInspector();
+          appendStructuredOutput(cmd, `EMAIL CONTACT RECORDED: APE ${emailVal}`, [
+            { label: 'CONTACT', value: 'APE', tone: 'cyan' },
+            { label: 'EMAIL', value: emailVal, tone: 'emerald' }
+          ]);
+          return;
+        }
+
+        // AP PHONE CONTACT
+        if (cmd.startsWith('AP ') || cmd.startsWith('AP-')) {
+          const phoneVal = cmd.slice(2).replace(/^[\s-]+/, '').trim();
+          if (!phoneVal) {
+            appendStructuredOutput(cmd, 'PHONE CONTACT REQUIRED. USE AP SBW 6012-8504421-H.', [], true);
+            return;
+          }
+          state.pnr.contacts.push({ type: 'AP', value: phoneVal });
+          state.pnr.committed = false;
+          refreshPnrInspector();
+          appendStructuredOutput(cmd, `PHONE CONTACT RECORDED: AP ${phoneVal}`, [
+            { label: 'CONTACT', value: 'AP', tone: 'cyan' },
+            { label: 'PHONE', value: phoneVal, tone: 'emerald' }
+          ]);
+          return;
+        }
+
+        // TKTL / TKOK
+        if (cmd.startsWith('TKTL') || cmd === 'TKOK') {
+          state.pnr.tk = { line: cmd, raw: cmd };
+          state.pnr.committed = false;
+          refreshPnrInspector();
+          appendStructuredOutput(cmd, `TICKETING ARRANGEMENT SET: ${cmd}`, [
+            { label: 'TICKETING', value: cmd, tone: 'amber' }
+          ]);
+          return;
+        }
+
+        // RF <RECEIVED FROM>
+        if (cmd.startsWith('RF ') || cmd.startsWith('RF')) {
+          const rfName = cmd.slice(2).trim() || state.agent;
+          state.pnr.rf = { name: rfName };
+          state.pnr.committed = false;
+          refreshPnrInspector();
+          appendStructuredOutput(cmd, `RECEIVED FROM RECORDED: ${rfName}`, [
+            { label: 'RCVD FROM', value: rfName, tone: 'cyan' }
+          ]);
+          return;
+        }
+
+        // ER / ET — END TRANSACTION & GENERATE 6-CHAR RECORD LOCATOR
+        if (cmd === 'ER' || cmd === 'ET') {
+          const missing = [];
+          if (!state.pnr.passengers.length) missing.push('PASSENGER NAME (NM)');
+          if (!state.pnr.segments.length) missing.push('AIR SEGMENT (SS)');
+          if (!state.pnr.contacts.length) missing.push('CONTACT (AP/APE)');
+          if (!state.pnr.tk) missing.push('TICKETING (TKTL/TKOK)');
+          if (!state.pnr.rf) missing.push('RECEIVED FROM (RF)');
+
+          if (missing.length) {
+            appendStructuredOutput(
+              cmd,
+              `PNR INCOMPLETE — MISSING MANDATORY ELEMENTS:\n• ${missing.join('\n• ')}`,
+              [{ label: 'MISSING', value: String(missing.length), tone: 'amber' }],
+              true
+            );
+            return;
+          }
+
+          const rlr = state.pnr.rlr || generateRecordLocator();
+          state.pnr.rlr = rlr;
+          state.pnr.committed = true;
+          state.pnr.segments.forEach((s) => {
+            if (s.status === 'DK') s.status = 'HK';
+          });
+
+          state.registry[rlr] = JSON.parse(JSON.stringify(state.pnr));
+          saveRegistry();
+          refreshPnrInspector();
+          renderRegistryList();
+
+          appendStructuredOutput(
+            cmd,
+            `OK — RECORD LOCATOR GENERATED: ${rlr}\n${formatPnrDisplay(state.pnr)}`,
+            [
+              { label: 'RLR', value: rlr, tone: 'emerald' },
+              { label: 'SEGMENTS', value: 'HK', tone: 'cyan' },
+              { label: 'NEXT', value: 'TTP (ISSUE TKT)', tone: 'amber' }
+            ]
+          );
+          return;
+        }
+
+        // RT or RT<6-CHAR RLR>
+        if (cmd === 'RT' || /^RT[A-Z0-9]{6}$/.test(cmd)) {
+          if (cmd === 'RT') {
+            if (!state.pnr.passengers.length && !state.pnr.segments.length) {
+              appendStructuredOutput(cmd, 'NO ACTIVE PNR IN WORK AREA. USE RT<6-CHAR RLR> OR BUILD A NEW PNR.', [], true);
+              return;
+            }
+            appendStructuredOutput(cmd, formatPnrDisplay(state.pnr), [
+              { label: 'RLR', value: state.pnr.rlr || 'UNSAVED', tone: 'cyan' }
+            ]);
+            return;
+          }
+
+          const targetRlr = cmd.slice(2);
+          const found = state.registry[targetRlr];
+          if (!found) {
+            appendStructuredOutput(cmd, `RECORD LOCATOR "${targetRlr}" NOT FOUND IN SAVED REGISTRY.`, [], true);
+            return;
+          }
+          state.pnr = JSON.parse(JSON.stringify(found));
+          refreshPnrInspector();
+          appendStructuredOutput(cmd, `RETRIEVED PNR ${targetRlr}:\n${formatPnrDisplay(state.pnr)}`, [
+            { label: 'RLR', value: targetRlr, tone: 'emerald' },
+            { label: 'PAX', value: String(state.pnr.passengers.length), tone: 'cyan' }
+          ]);
+          return;
+        }
+
+        // TTP / TTP/RT — ISSUE 13-DIGIT ELECTRONIC TICKET
+        if (cmd === 'TTP' || cmd === 'TTP/RT') {
+          if (!state.pnr.committed || !state.pnr.rlr) {
+            appendStructuredOutput(cmd, 'COMMIT PNR WITH ER BEFORE ISSUING ELECTRONIC TICKET (TTP).', [], true);
+            return;
+          }
+          const fare = computeFareSummary(state.pnr);
+          const firstSeg = state.pnr.segments[0];
+          const carrierInfo = AIRLINES_MAP.get(firstSeg ? firstSeg.carrier : 'MH') || { prefix: '232' };
+          const serial10 = String(Math.floor(1000000000 + Math.random() * 9000000000));
+          const tktNo = `${carrierInfo.prefix}-${serial10}`;
+
+          state.pnr.eticket = {
+            number: tktNo,
+            issuedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            totalFare: fare ? `${fare.currency} ${fare.total}` : 'MYR 269'
+          };
+          state.registry[state.pnr.rlr] = JSON.parse(JSON.stringify(state.pnr));
+          saveRegistry();
+          refreshPnrInspector();
+          renderRegistryList();
+
+          appendStructuredOutput(
+            cmd,
+            `ELECTRONIC TICKET ISSUED // TKT ${tktNo}\nRECORD LOCATOR : ${state.pnr.rlr}\nTOTAL AMOUNT   : ${state.pnr.eticket.totalFare}\nSTATUS         : ELECTRONIC TICKET ISSUED (OPEN FOR USE)`,
+            [
+              { label: 'E-TKT', value: tktNo, tone: 'emerald' },
+              { label: 'RLR', value: state.pnr.rlr, tone: 'cyan' }
+            ]
+          );
+          return;
+        }
+
+        // XE<n> — REMOVE ELEMENT
+        const xeMatch = cmd.match(/^XE(\d+)$/);
+        if (xeMatch) {
+          const idx = parseInt(xeMatch[1], 10) - 1;
+          if (idx >= 0 && idx < state.pnr.passengers.length) {
+            const removed = state.pnr.passengers.splice(idx, 1)[0];
+            state.pnr.committed = false;
+            refreshPnrInspector();
+            appendStructuredOutput(cmd, `REMOVED PASSENGER ELEMENT: ${removed.display}`, [{ label: 'UPDATED', value: 'PNR', tone: 'amber' }]);
+            return;
+          }
+          const segIdx = idx - state.pnr.passengers.length;
+          if (segIdx >= 0 && segIdx < state.pnr.segments.length) {
+            const removedSeg = state.pnr.segments.splice(segIdx, 1)[0];
+            state.pnr.committed = false;
+            refreshPnrInspector();
+            appendStructuredOutput(cmd, `REMOVED SEGMENT: ${removedSeg.flight} ${removedSeg.origin}${removedSeg.dest}`, [{ label: 'UPDATED', value: 'PNR', tone: 'amber' }]);
+            return;
+          }
+          appendStructuredOutput(cmd, `ELEMENT ${xeMatch[1]} NOT FOUND IN CURRENT PNR.`, [], true);
+          return;
+        }
+
+        // XI — CANCEL ITINERARY
+        if (cmd === 'XI') {
+          state.pnr.segments = [];
+          state.pnr.committed = false;
+          refreshPnrInspector();
+          appendStructuredOutput(cmd, 'ALL AIR SEGMENTS CANCELLED FROM CURRENT PNR.', [{ label: 'ITINERARY', value: 'CLEARED', tone: 'amber' }]);
+          return;
+        }
+
+        // IG — IGNORE UNCOMMITTED CHANGES
+        if (cmd === 'IG') {
+          if (state.pnr.rlr && state.registry[state.pnr.rlr]) {
+            state.pnr = JSON.parse(JSON.stringify(state.registry[state.pnr.rlr]));
+          } else {
+            resetCurrentPnr(false);
+          }
+          refreshPnrInspector();
+          appendStructuredOutput(cmd, 'IGNORED UNCOMMITTED WORK AREA CHANGES.', [{ label: 'SESSION', value: 'IGNORED', tone: 'slate' }]);
+          return;
+        }
+
+        appendStructuredOutput(
+          cmd,
+          `UNRECOGNIZED COMMAND "${cmd}". TYPE 'HELP' TO VIEW SUPPORTED GDS & RADAR COMMANDS.`,
+          [{ label: 'ERROR', value: 'SYNTAX', tone: 'amber' }],
+          true
+        );
+      }
+
+      const _baseRunCrypticCommand = runCrypticCommand;
+      runCrypticCommand = function (rawCmd) {
+        const cleanCmd = String(rawCmd || '').trim().toUpperCase();
+        _baseRunCrypticCommand(rawCmd);
+        if (cleanCmd) {
+          evaluateChallengeProgress(cleanCmd);
+        }
+      };
+
+      function resetCurrentPnr(notify = true) {
+        state.pnr = {
+          rlr: null,
+          passengers: [],
+          segments: [],
+          contacts: [],
+          tk: null,
+          rf: null,
+          eticket: null,
+          committed: false
+        };
+        refreshPnrInspector();
+        if (notify) {
+          showToast('PNR WORK AREA RESET');
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 7. INSPECTOR TABS, CLOCKS, THEME & E-TICKET MODAL BINDINGS
+      // -------------------------------------------------------------------
+      function switchInspectorTab(tabName) {
+        const panels = {
+          pnr: document.getElementById('inspector-panel-pnr'),
+          radar: document.getElementById('inspector-panel-radar'),
+          challenge: document.getElementById('inspector-panel-challenge'),
+          brief: document.getElementById('inspector-panel-brief')
+        };
+        const tabs = {
+          pnr: document.getElementById('tab-btn-pnr'),
+          radar: document.getElementById('tab-btn-radar'),
+          challenge: document.getElementById('tab-btn-challenge'),
+          brief: document.getElementById('tab-btn-brief')
+        };
+
+        Object.keys(panels).forEach((k) => {
+          if (!panels[k] || !tabs[k]) return;
+          panels[k].classList.toggle('hidden', k !== tabName);
+          if (k === tabName) {
+            tabs[k].className =
+              'inspector-tab py-2.5 px-1.5 text-cyan-300 border-b-2 border-cyan-400 bg-slate-900/60 transition cursor-pointer flex items-center justify-center gap-1';
+          } else {
+            tabs[k].className =
+              'inspector-tab py-2.5 px-1.5 text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition cursor-pointer flex items-center justify-center gap-1';
+          }
+        });
+
+        if (tabName === 'radar') {
+          renderRadarInspector();
+        } else if (tabName === 'challenge') {
+          renderChallengeInspector();
+        }
+      }
+
+      document.getElementById('tab-btn-pnr').addEventListener('click', () => switchInspectorTab('pnr'));
+      document.getElementById('tab-btn-radar').addEventListener('click', () => switchInspectorTab('radar'));
+      document.getElementById('tab-btn-challenge').addEventListener('click', () => switchInspectorTab('challenge'));
+      document.getElementById('tab-btn-brief').addEventListener('click', () => switchInspectorTab('brief'));
+      document.getElementById('header-challenge-pill').addEventListener('click', () => switchInspectorTab('challenge'));
+      document.getElementById('radar-type-filter').addEventListener('change', renderRadarInspector);
+      document.getElementById('radar-status-filter').addEventListener('change', renderRadarInspector);
+      document.getElementById('radar-airport-filter').addEventListener('change', renderRadarInspector);
+
+      // Official Agent Sign-In Gate & Session Lock Controls
+      const signinGate = document.getElementById('agent-signin-gate');
+      const signinForm = document.getElementById('signin-form');
+      if (signinForm) {
+        signinForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const pccVal = document.getElementById('signin-pcc')?.value || 'PCC0001';
+          const agentVal = document.getElementById('signin-agent')?.value || 'AGENT-01';
+          const dutyVal = document.getElementById('signin-duty')?.value || 'SU';
+          updateSessionIdentity(pccVal, agentVal, dutyVal);
+          if (signinGate) signinGate.classList.add('hidden');
+          showToast(`AUTHENTICATED: ${state.office} (${state.duty})`);
+          if (terminalInput) terminalInput.focus();
+        });
+      }
+
+      const judgeDemoBtn = document.getElementById('btn-judge-demo');
+      if (judgeDemoBtn) {
+        judgeDemoBtn.addEventListener('click', () => {
+          updateSessionIdentity('AERO0100', 'DEMO-USER', 'SU');
+          if (signinGate) signinGate.classList.add('hidden');
+          switchInspectorTab('challenge');
+          showToast('DEMO SESSION ACTIVE');
+          if (terminalInput) terminalInput.focus();
+        });
+      }
+
+      const lockSessionBtn = document.getElementById('btn-lock-session');
+      if (lockSessionBtn) {
+        lockSessionBtn.addEventListener('click', () => {
+          if (signinGate) signinGate.classList.remove('hidden');
+        });
+      }
+
+      // Student Challenge Mode Controls
+      const randomizeMissionsBtn = document.getElementById('btn-randomize-missions');
+      if (randomizeMissionsBtn) {
+        randomizeMissionsBtn.addEventListener('click', () => {
+          regenerateAllMissions();
+        });
+      }
+
+      document.querySelectorAll('.mission-select-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.challenge.activeMissionIdx = parseInt(btn.dataset.mission || '0', 10);
+          renderChallengeInspector();
+        });
+      });
+
+      const toggleHintsBtn = document.getElementById('btn-toggle-hints');
+      if (toggleHintsBtn) {
+        toggleHintsBtn.addEventListener('click', () => {
+          state.challenge.showHints = !state.challenge.showHints;
+          toggleHintsBtn.textContent = state.challenge.showHints ? '💡 Hints: ON' : '💡 Hints: OFF';
+          renderChallengeInspector();
+        });
+      }
+
+      const resetMissionBtn = document.getElementById('btn-reset-mission');
+      if (resetMissionBtn) {
+        resetMissionBtn.addEventListener('click', () => {
+          const activeMission = CHALLENGE_MISSIONS[state.challenge.activeMissionIdx];
+          if (activeMission) {
+            activeMission.steps.forEach((s) => {
+              delete state.challenge.completedSteps[s.id];
+            });
+          }
+          renderChallengeInspector();
+          showToast('ACTIVE MISSION PROGRESS RESET');
+        });
+      }
+
+      const assessmentModal = document.getElementById('assessment-modal');
+      const openAssessmentBtn = document.getElementById('btn-open-assessment');
+      if (openAssessmentBtn) {
+        openAssessmentBtn.addEventListener('click', () => {
+          const { earned, maxPts } = computeTotalChallengePoints();
+          const scoreEl = document.getElementById('assess-modal-score');
+          const bodyEl = document.getElementById('assess-modal-body');
+          if (scoreEl) scoreEl.textContent = `${earned} / ${maxPts} PTS`;
+
+          if (bodyEl) {
+            const missionCards = CHALLENGE_MISSIONS.map((m) => {
+              const doneCount = m.steps.filter((s) => state.challenge.completedSteps[s.id]).length;
+              const mPts = m.steps.reduce((acc, s) => acc + (state.challenge.completedSteps[s.id] ? s.pts : 0), 0);
+              const mMax = m.steps.reduce((acc, s) => acc + s.pts, 0);
+              return `
+                <div class="border border-slate-200 rounded-lg p-3 bg-slate-50">
+                  <div class="flex items-center justify-between font-bold text-slate-900">
+                    <span>${escapeHtml(m.title)}</span>
+                    <span class="text-blue-700">${mPts} / ${mMax} PTS (${doneCount}/${m.steps.length})</span>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+            bodyEl.innerHTML = `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                <div><span class="text-slate-500">CANDIDATE / SIGN:</span> <strong>${escapeHtml(state.agent)}</strong></div>
+                <div><span class="text-slate-500">OFFICE PCC / DUTY:</span> <strong>${escapeHtml(state.office)} / ${escapeHtml(state.duty)}</strong></div>
+                <div><span class="text-slate-500">SAVED PNRs (RLR):</span> <strong>${Object.keys(state.registry).length}</strong></div>
+                <div><span class="text-slate-500">TIMESTAMP (UTC):</span> <strong>${new Date().toISOString().slice(0, 16).replace('T', ' ')}Z</strong></div>
+              </div>
+              <div class="space-y-2">${missionCards}</div>
+            `;
+          }
+
+          if (assessmentModal) assessmentModal.classList.remove('hidden');
+        });
+      }
+
+      document.getElementById('btn-close-assessment')?.addEventListener('click', () => {
+        assessmentModal?.classList.add('hidden');
+      });
+
+      document.getElementById('btn-print-assessment')?.addEventListener('click', () => {
+        document.body.classList.add('printing-assessment');
+        window.print();
+        document.body.classList.remove('printing-assessment');
+      });
+
+      document.querySelectorAll('.syntax-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          terminalInput.value = chip.dataset.insert || '';
+          terminalInput.focus();
+        });
+      });
+
+      document.querySelectorAll('.quick-cmd-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const qCmd = btn.dataset.quickCmd;
+          if (qCmd === 'FL') {
+            switchInspectorTab('radar');
+          }
+          runCrypticCommand(qCmd);
+          terminalInput.focus();
+        });
+      });
+
+      terminalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = terminalInput.value;
+        terminalInput.value = '';
+        runCrypticCommand(val);
+        terminalInput.focus();
+      });
+
+      dutySelect.addEventListener('change', () => {
+        updateSessionIdentity(state.office, state.agent, dutySelect.value);
+        showToast(`DUTY CODE SWITCHED TO ${state.duty}`);
+      });
+
+      themeToggleBtn.addEventListener('click', () => {
+        document.body.classList.toggle('light-cryptic');
+        const isLight = document.body.classList.contains('light-cryptic');
+        themeToggleBtn.textContent = isLight ? '🌙 Dark Phosphor' : '🌗 Light Cryptic';
+      });
+
+      document.getElementById('btn-reset-pnr').addEventListener('click', () => resetCurrentPnr(true));
+
+      document.getElementById('btn-copy-pnr').addEventListener('click', () => {
+        const text = formatPnrDisplay(state.pnr);
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('PNR DISPLAY COPIED TO CLIPBOARD');
+        } catch (err) {
+          showToast('COPY FAILED IN THIS ENVIRONMENT');
+        }
+      });
+
+      // E-Ticket Modal Controls
+      const eticketModal = document.getElementById('eticket-modal');
+      document.getElementById('btn-view-eticket').addEventListener('click', () => {
+        if (!state.pnr.eticket) return;
+        const fare = computeFareSummary(state.pnr);
+        document.getElementById('tkt-modal-rlr').textContent = state.pnr.rlr || '------';
+        const paxHtml = state.pnr.passengers.map((p) => `<div>• ${escapeHtml(p.display)}</div>`).join('');
+        const segHtml = state.pnr.segments
+          .map(
+            (s) =>
+              `<div class="border border-slate-200 rounded-lg p-2.5 bg-slate-50">
+                <div class="font-bold text-slate-900">${escapeHtml(s.flight)} (${escapeHtml(s.cls)}) — ${escapeHtml(s.origin)} → ${escapeHtml(s.dest)}</div>
+                <div class="text-slate-600 text-[11px]">DATE: ${escapeHtml(s.date)} • DEP ${escapeHtml(s.dep)} • ARR ${escapeHtml(s.arr)} • EQP ${escapeHtml(s.eqp)} • STATUS ${escapeHtml(s.status)}${s.qty}</div>
+              </div>`
+          )
+          .join('');
+
+        document.getElementById('tkt-modal-body').innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <div><span class="text-slate-500">E-TICKET NO:</span> <strong class="text-blue-800">${escapeHtml(state.pnr.eticket.number)}</strong></div>
+            <div><span class="text-slate-500">ISSUED (UTC):</span> <strong>${escapeHtml(state.pnr.eticket.issuedAt)}</strong></div>
+            <div><span class="text-slate-500">ISSUING PCC:</span> <strong>${escapeHtml(state.office)}</strong></div>
+            <div><span class="text-slate-500">TOTAL FARE:</span> <strong>${fare ? `${fare.currency} ${fare.total}.00` : escapeHtml(state.pnr.eticket.totalFare)}</strong></div>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase mb-1">Passenger(s)</div>
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-slate-900">${paxHtml}</div>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase mb-1">Flight Coupon(s)</div>
+            <div class="space-y-2">${segHtml}</div>
+          </div>
+        `;
+        eticketModal.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-eticket').addEventListener('click', () => {
+        eticketModal.classList.add('hidden');
+      });
+
+      document.getElementById('btn-print-eticket').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Live UTC & Local Clocks
+      function updateClocks() {
+        const now = new Date();
+        const utcStr = now.toISOString().slice(11, 19);
+        const localStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const clockEl = document.getElementById('clock-display');
+        if (clockEl) {
+          clockEl.textContent = `${utcStr}Z / ${localStr}`;
+        }
+      }
+
+      function bootTerminalBanner() {
+        const nowUtc = new Date().toISOString().slice(11, 19);
+        const banner = [
+          'AERO-GDS CONNECT // ENTERPRISE WORLDWIDE AVIATION & GLOBAL RADAR v6.0',
+          `OFFICE: ${state.office}   AGENT: ${state.agent}   DUTY: ${state.duty}   UTC: ${nowUtc}Z`,
+          `HUBS: ${AIRPORTS_MAP.size} GLOBAL AIRPORTS • ${AIRLINES_MAP.size} CARRIERS • ${LIVE_FLIGHTS.length} LIVE TRACKS (ALL TYPES)`,
+          '====================================================================================',
+          "READY. TRY 'FL ALL', 'FL CARGO', 'FL PRIVATE', 'FL MH2505', 'AN29OCTKULLHR', OR 'HELP'."
+        ].join('\n');
+        appendStructuredOutput('SESSION INIT', banner, [
+          { label: 'PCC', value: state.office, tone: 'cyan' },
+          { label: 'RADAR', value: `${LIVE_FLIGHTS.length} TRACKS`, tone: 'emerald' },
+          { label: 'HUBS', value: `${AIRPORTS_MAP.size} APTS`, tone: 'amber' }
+        ]);
+      }
+
+      // Initial Boot
+      updateClocks();
+      setInterval(updateClocks, 1000);
+      renderRegistryList();
+      refreshPnrInspector();
+      renderRadarInspector();
+      renderChallengeInspector();
+      bootTerminalBanner();
+    })();
+  </script>
+</body>
+</html>
